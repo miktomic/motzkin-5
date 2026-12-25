@@ -72,7 +72,7 @@ function building(B,[fl,est,dist,flat,ht]){const R=[];for(let i=0;i<flat.length;
     mt.k=[.10,.13,.20];const A=[X-105,Y,top+30],D=[X+18,Y,top+112];mt.q([A[0],Y+48,A[2]],[A[0],Y-48,A[2]],[D[0],Y-48,D[2]],[D[0],Y+48,D[2]],[-.55,0,.83]);mt.q([D[0],Y+48,D[2]],[D[0],Y-48,D[2]],[A[0],Y-48,A[2]],[A[0],Y+48,A[2]],[.55,0,-.83])}
   mt.k=k}}
 // approved but not built: plain light blue shapes with a line at every floor
-export const PLANNED='#9fc0d8';
+export const PLANNED='#78add2';
 function planned(bag,parts,z0){for(const[flat,b0,b1,n]of parts){const R=[];for(let i=0;i<flat.length;i+=2)R.push([flat[i],flat[i+1]]);const m=R.length;let cx=0,cy=0;for(const p of R){cx+=p[0]/m;cy+=p[1]/m}
   const lo=b0?z0+b0:z0-60,top=z0+b1,rad=Math.min(99,Math.max(...R.map(p=>Math.hypot(p[0]-cx,p[1]-cy)))*C),k=col(PLANNED,0),line=k.map(v=>v*.62),step=(b1-b0)/n;bag.w=[cx*C,-cy*C,(z0-10)*C,Math.floor((top*C+13)*10)+Math.min(.99,rad/100)];
   R.forEach((p,i)=>{const q=R[(i+1)%m],l=Math.hypot(q[0]-p[0],q[1]-p[1]),s=[(q[0]-p[0])/l,(q[1]-p[1])/l],nn=[s[1],-s[0]],P=(a,z)=>[p[0]+s[0]*a,p[1]+s[1]*a,z];bag.k=k;bag.q(P(0,lo),P(l,lo),P(l,top),P(0,top),[...nn,0]);bag.k=line;for(let f=1;f<=n;f++){const z=z0+b0+f*step;bag.box(p,s,nn,0,l,0,6,z-22,z,true)}});
