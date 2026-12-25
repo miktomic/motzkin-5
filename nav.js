@@ -60,7 +60,7 @@ export function nav(A){const{st,M,lvl,APT,walk,say,el,btn,calm}=A;
  const srcLoad=fetch('sources.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{SRC=j;for(const b of document.querySelectorAll('.srcb'))b.textContent=srcLabel()}).catch(()=>{});
  const srcLabel=()=>SRC?say('Plans: {0}',day(SRC.sets[0].date,'short')):say('Source documents');
  async function sources(){await srcLoad;const L=A.lang();if(!SRC)return A.sheet(say('Source documents'),el('p',{textContent:say('The list did not load. Reload the page to try again.')}));
-  A.sheet(say('Source documents'),el('p',{textContent:say('The files this model was made from. The date is when each set was issued.')}),...SRC.sets.flatMap(s=>[el('h3',{textContent:s.name[L]}),el('p',{className:'facts',textContent:day(s.date)}),el('table',{className:'src'},...s.files.map(f=>el('tr',{},el('td',{},el('bdi',{dir:'ltr',textContent:f.file})),el('td',{textContent:f.use[L]}))))]),el('p',{textContent:SRC.around[L]}))}
+  A.sheet(say('Source documents'),el('p',{textContent:say('The files this model was made from. The date is when each set was issued.')}),...SRC.sets.flatMap(s=>[el('h3',{textContent:s.name[L]}),el('p',{className:'facts',textContent:day(s.date)}),el('table',{className:'src'},...s.files.map(f=>el('tr',{},el('td',{},el('bdi',{dir:'ltr',textContent:f.file})),el('td',{textContent:f.use[L]}))))]),el('p',{textContent:SRC.around[L]}),el('p',{textContent:say('Finishes and planting are illustrative until the builder confirms them. Nearby buildings are approximate.')}))}
  const sourcesB=()=>el('button',{className:'srcb',type:'button',textContent:srcLabel(),onclick:sources});
 
  // ---------- the small map
