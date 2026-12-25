@@ -125,7 +125,7 @@ const path=new T.Group,PC=new T.Vector3(20,0,-4),PR=66;S.add(path);
 const pathM=(c,o)=>new T.LineBasicMaterial({color:c,transparent:true,opacity:o,depthTest:false,fog:false,toneMapped:false}),dotM=new T.MeshBasicMaterial({color:'#ffb52e',depthTest:false,transparent:true,fog:false,toneMapped:false}),ball=new T.Mesh(new T.SphereGeometry(2.1,20,14),dotM),tick=new T.SphereGeometry(.55,10,8);ball.renderOrder=6;
 function drawPath(){for(const o of path.children)if(o.isLine){o.geometry.dispose();o.material.dispose()}path.clear();for(let s=0;s<4;s++){const[a,b]=dayOf(s),on=s===st.season;if(!on&&s===3||!on&&s===1&&st.season===3)continue;const P=[];for(let i=0;i<=72;i++)P.push(sunAt(a+(b-a)*i/72,s).v.multiplyScalar(PR).add(PC));const g=new T.BufferGeometry().setFromPoints(P),l=new T.Line(g,on?pathM('#e08a00',.95):pathM('#8a6a3a',.38));l.renderOrder=5;path.add(l);
   if(on)for(let h=Math.ceil(a);h<=b;h++){const m=new T.Mesh(tick,dotM);m.position.copy(sunAt(h,s).v).multiplyScalar(PR).add(PC);m.renderOrder=5;path.add(m)}}path.add(ball)}
-const orb={yaw:.62,pitch:.32,dist:80,t:new T.Vector3(20,15,-4)},goal={yaw:.62,pitch:.32,dist:80,t:new T.Vector3(20,15,-4)},walk={x:0,y:0,yaw:0,pitch:0,to:null,z:0,gz:0,out:false,phase:0,vx:0,vy:0,turn:0,lift:0,stuck:0,go:0};
+const orb={yaw:.9,pitch:.32,dist:105,t:new T.Vector3(16,20,-8)},goal={yaw:.9,pitch:.32,dist:105,t:new T.Vector3(16,20,-8)},walk={x:0,y:0,yaw:0,pitch:0,to:null,z:0,gz:0,out:false,phase:0,vx:0,vy:0,turn:0,lift:0,stuck:0,go:0};
 let dirty=true,envKey='';const kick=()=>{dirty=true};
 const apt=()=>APT[st.n||1],aptLv=()=>{const a=apt();return a.lv.includes(st.lv)?st.lv:a.lv[0]};
 const side={N:'Motzkin Street side',M:'middle, facing west',S:'Hayun Street side'};
@@ -176,7 +176,7 @@ function aptRooms(){const p=M.plans[lvl[aptLv()].plan],z=apt().z;return p.rooms.
 function roomsBox(){const b=aptRooms().map(r=>r.b),x0=Math.min(...b.map(a=>a[0])),y0=Math.min(...b.map(a=>a[1])),x1=Math.max(...b.map(a=>a[2])),y1=Math.max(...b.map(a=>a[3]));return{x0,y0,x1,y1,cx:(x0+x1)/2,cy:(y0+y1)/2}}
 // ---------- camera
 function frame(jump){const m=st.mode,port=innerWidth/innerHeight<.85;
- if(m==='building')Object.assign(goal,{yaw:port?1.2:1.12,pitch:port?.2:.17,dist:port?104:86}),goal.t.set(port?28:22,port?13:16,-4);
+ if(m==='building')Object.assign(goal,{yaw:port?.36:.52,pitch:port?.22:.24,dist:port?170:122}),goal.t.set(port?29:12,port?24:28,-14);
  // from the Hayun side of the plot, looking west along Motzkin Street to the towers planned at its end
  if(m==='building'&&st.towers)Object.assign(goal,{yaw:port?.06:.12,pitch:port?.2:.17,dist:port?235:150}),goal.t.set(port?27:14,port?36:44,-40);
  if(m==='floors'){const l=lvl[st.floor];goal.t.set(/^B/.test(l.id)?20:20,l.ffl*C+.5,-4);goal.dist=/^B/.test(l.id)?(port?118:66):port?88:50;goal.pitch=.95;if(port)goal.yaw=Math.PI/2+.0;else goal.yaw=0.25}
@@ -234,7 +234,7 @@ function labels(){LB.textContent='';lbs=[];const add=(t,s,x,y,z,p)=>{const e=el(
  if(st.mode==='floors'){const l=lvl[st.floor],P=M.plans[l.plan];for(const[z,n]of Object.entries(l.apts)){const q=P.zones[z];let x=0,y=0;for(let i=0;i<q.length;i+=2){x+=q[i];y+=q[i+1]}add(say('Apt {0}',n),m2(M.area[l.plan][z][0]),x/q.length*2,y/q.length*2,l.ffl+150,100)}}}
 const rect=r=>r.a*1e4/((r.b[2]-r.b[0])*(r.b[3]-r.b[1]))>.88;
 const tv=new T.Vector3;
-function putLabels(){const W=innerWidth,H=innerHeight,done=['#head','#sunb','#eveb','#lang'].map(q=>$(q).getBoundingClientRect()).map(q=>[q.left,q.top,q.right,q.bottom]);for(const l of[...lbs].sort((a,b)=>b.p-a.p)){tv.copy(l.v).project(cam);const x=(tv.x*.5+.5)*W,y=(-tv.y*.5+.5)*H-(shift()*H);let ok=tv.z<1&&x>0&&x<W;const X=Math.max(l.w/2+8,Math.min(W-l.w/2-8,x)),b=[X-l.w/2,y-l.h/2,X+l.w/2,y+l.h/2];if(done.some(d=>b[0]<d[2]&&b[2]>d[0]&&b[1]<d[3]&&b[3]>d[1]))ok=false;l.e.style.visibility=ok?'visible':'hidden';if(ok){done.push(b);l.e.style.transform=`translate(${b[0].toFixed(1)}px,${b[1].toFixed(1)}px)`}}}
+function putLabels(){const W=innerWidth,H=innerHeight,done=['#head','#sunb','#eveb','#lang','#zin','#zout'].map(q=>$(q).getBoundingClientRect()).map(q=>[q.left,q.top,q.right,q.bottom]);for(const l of[...lbs].sort((a,b)=>b.p-a.p)){tv.copy(l.v).project(cam);const x=(tv.x*.5+.5)*W,y=(-tv.y*.5+.5)*H-(shift()*H);let ok=tv.z<1&&x>0&&x<W;const X=Math.max(l.w/2+8,Math.min(W-l.w/2-8,x)),b=[X-l.w/2,y-l.h/2,X+l.w/2,y+l.h/2];if(done.some(d=>b[0]<d[2]&&b[2]>d[0]&&b[1]<d[3]&&b[3]>d[1]))ok=false;l.e.style.visibility=ok?'visible':'hidden';if(ok){done.push(b);l.e.style.transform=`translate(${b[0].toFixed(1)}px,${b[1].toFixed(1)}px)`}}}
 const shift=()=>0;
 // ---------- interface
 const btn=(t,f,o={})=>el('button',{className:'btn'+(o.p?' p':''),textContent:t,onclick:f,...(o.on!==undefined?{'aria-pressed':String(o.on)}:{}),...(o.l?{'aria-label':o.l}:{})});
