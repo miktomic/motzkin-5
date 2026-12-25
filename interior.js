@@ -180,8 +180,8 @@ const cell=.15,ORG=[-2.2,-.075,.02],store=new Map;
 export function loadGI(plan,furn,done){const id=plan+'-'+furn;let q=store.get(id);if(!q){q={};store.set(id,q);const im=u=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src=u});
   q.p=Promise.all([im(`gi/${id}.png`),im(`gi/${id}-ao.png`)]).then(([i,ao])=>{const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(i,0,0);const d=g.getImageData(0,0,i.width,i.height).data,w=i.width,h=55,z=i.height/3/h,n=w*h*z,A=new Uint8Array(n*4),B=new Uint8Array(n*4);
    for(let k=0;k<n;k++){const a=k*4,b=(k+n)*4,e=(k+2*n)*4;A[a]=d[a];A[a+1]=d[a+1];A[a+2]=d[a+2];A[a+3]=d[e];B[a]=d[b];B[a+1]=d[b+1];B[a+2]=d[b+2];B[a+3]=d[e+1]}
-   const t=x=>{const k=new T.Data3DTexture(x,w,h,z);k.format=T.RGBAFormat;k.minFilter=k.magFilter=T.LinearFilter;k.unpackAlignment=1;k.needsUpdate=true;return k};const o=new T.Texture(ao);o.flipY=false;o.generateMipmaps=false;o.minFilter=T.LinearFilter;o.needsUpdate=true;Object.assign(q,{a:t(A),b:t(B),ao:o,D:[w,h,z]})}).catch(()=>{q.bad=1})}
- if(q.a)done(q);else q.p.then(()=>q.a&&done(q))}
+   const t=x=>{const k=new T.Data3DTexture(x,w,h,z);k.format=T.RGBAFormat;k.minFilter=k.magFilter=T.LinearFilter;k.unpackAlignment=1;k.needsUpdate=true;return k};const o=new T.Texture(ao);o.flipY=false;o.generateMipmaps=false;o.minFilter=T.LinearFilter;o.needsUpdate=true;Object.assign(q,{a:t(A),b:t(B),ao:o,D:[w,h,z]})}).catch(()=>{store.delete(id)})}
+ if(q.a)done(q);else q.p.then(()=>done(q))}
 export function useGI(q,ffl,up){GI.a.value=q.a;GI.b.value=q.b;GI.ao.value=q.ao;GI.s.value.set(...q.D);GI.o.value.set(ffl*C,up?1:0,0,0);GI.on.value=1}
 export function patch(m){m.onBeforeCompile=s=>{Object.assign(s.uniforms,{gOn:GI.on,gA:GI.a,gB:GI.b,gAO:GI.ao,gO:GI.o,gS:GI.s,gK:GI.k});
  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGP;').replace('#include <project_vertex>','#include <project_vertex>\nvGP=(modelMatrix*vec4(transformed,1.)).xyz;');
