@@ -120,7 +120,7 @@ const world=new T.Group;S.add(world);const picks=new T.Group;picks.visible=false
 const hiM=new T.MeshBasicMaterial({color:'#e0642f',transparent:true,opacity:.42,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),hi=new T.Group;S.add(hi);
 for(const l of M.levels)for(const[z,n]of Object.entries(l.apts)){const P=M.plans[l.plan],b={},z0=l.id==='G'&&z==='N'?33:0;prism(b,'wall',z0-2,l.ceil-l.ffl,[P.zones[z]],1e9);for(const[q,r]of P.bal)if(q===z)prism(b,'wall',z0,z0+115,[r],1e9);const m=new T.Mesh(b.wall.geo());m.position.y=l.ffl*C;m.userData.n=n;picks.add(m)}
 // ---------- signs in the entrances
-const plate={};for(const p in PLACES){const s=plates(p,{say,mat:t=>{const m=new T.MeshStandardMaterial({map:t,roughness:.6});patch(m);return outside(m,{gi:true})}});s.group.position.y=lvl[PLACES[p].lv[0]].ffl*C;s.group.visible=false;S.add(s.group);signs.push(...s.draws);plate[p]=s.group}
+const plate={};for(const p in PLACES){const s=plates(p,{say,mat:t=>{const m=new T.MeshStandardMaterial({map:t,roughness:.6});patch(m);return outside(m,{gi:true})}});s.group.position.y=lvl[PLACES[p].lv[0]].ffl*C;s.group.visible=false;s.group.userData.things=s.things;S.add(s.group);signs.push(...s.draws);plate[p]=s.group}
 // ---------- state
 const st={place:null,doors:false,mode:'building',n:0,floor:'G',lv:null,furn:true,cut:true,hour:9.5,season:1,sel:true,play:false,view:false,tour:null,far:false};
 // name, sun's declination, clock offset from UTC, equation of time in minutes, date
@@ -158,7 +158,7 @@ function settle(){$('#load')?.remove();if(jobs.length)return;seen.add(viewKey(st
 function rebuild(){
  if(!st.tour)st.far=!!st.place&&st.mode==='walk'&&!walk.out&&PLACES[st.place].out(walk.x,walk.y,0);
  const inner=(id,zone,cut)=>{const o=[group(id,'int',zone,cut)];if(BYLEVEL[id]&&!zone)o.push(leaves(id,!!st.place&&st.doors,cut));return o};
- for(const p in plate)plate[p].visible=st.mode==='walk'&&st.place===p&&!walk.out;for(const g of yard.things)g.visible=st.furn||st.mode==='building';
+ for(const p in plate){plate[p].visible=st.mode==='walk'&&st.place===p&&!walk.out;plate[p].userData.things.visible=st.furn}for(const g of yard.things)g.visible=st.furn||st.mode==='building';
  giTk=null;giWait=false;bake=null;world.clear();hi.clear();clip(st.mode==='walk'?(walk.out?FC:0):/apt|floors/.test(st.mode)&&st.cut&&!(st.mode==='floors'&&/^[BR]/.test(st.floor))?FC:0);const m=st.mode,inside=m==='walk';site.visible=true;
  {const whole=m==='building'||m==='walk'&&st.far;OL.oFr.value=whole?st.far?2:1:0;R.toneMappingExposure=st.place&&st.far?.92:1.25;OL.oFine.value=m==='building'||m==='walk'&&!walk.out?1:0;pots.visible=whole;MAT.wall.color.set(whole?'#fbfbfa':'#f4f1ec');MAT.slab.color.set(whole?'#f7f7f5':'#f6f4f0');MAT.glass.metalness=whole?0:.35}MAT.glass.opacity=m==='building'?1:.16;MAT.rail.opacity=.3;MAT.curtain.opacity=m==='walk'?.86:.7;GI.on.value=0;
  if(m==='building'){for(const l of M.levels)world.add(group(l.id,'ext'));}
@@ -265,7 +265,10 @@ function chooser(){const s=el('select',{className:'btn','aria-label':say('Choose
 const furnB=()=>btn(say('Furniture'),()=>go({furn:!st.furn},()=>{st.furn=!st.furn;const w={...walk};rebuild();Object.assign(walk,w);if(st.mode==='walk'&&!free(walk.x,walk.y))goRoom(aptRooms().find(r=>pip(walk.x,walk.y,r.ring))||aptRooms()[0])}),{on:st.furn,l:say('Show furniture')});
 const cutB=()=>btn(say('Full walls'),()=>go({cut:!st.cut},()=>{st.cut=!st.cut;rebuild()}),{on:!st.cut,l:say('Show walls at full height')});
 const enter=p=>open('walk',{place:p});
-const doorsB=()=>btn(say('Cupboards'),()=>{st.doors=!st.doors;const w={...walk};const lobby=aptRooms()[0],[x,y,a]=PLACES[st.place].cups;if(st.doors&&walk.room===lobby&&!walk.out){goRoom(lobby);Object.assign(walk,{x,y,yaw:a,face:a,pitch:-.12});kick();return rebuild()}rebuild();Object.assign(walk,w);if(!free(walk.x,walk.y))goRoom(walk.room)},{on:st.doors,l:say('Open the cupboard doors')});
+// stand in the lobby, facing the cupboards or the mailboxes
+const lookAt=([x,y,a])=>{goRoom(aptRooms()[0]);Object.assign(walk,{x,y,yaw:a,face:a,pitch:-.12});kick()};
+const mailB=()=>btn(say('Mailboxes'),()=>lookAt(PLACES[st.place].mail));
+const doorsB=()=>btn(say('Cupboards'),()=>{st.doors=!st.doors;const w={...walk};if(st.doors&&walk.room===aptRooms()[0]&&!walk.out){lookAt(PLACES[st.place].cups);return rebuild()}rebuild();Object.assign(walk,w);if(!free(walk.x,walk.y))goRoom(walk.room)},{on:st.doors,l:say('Open the cupboard doors')});
 const entranceB=p=>btn(say(PLACES[p].name),()=>enter(p),{l:say('Walk into: {0}',say(PLACES[p].name))});
 // the apartments of one floor, from the Motzkin Street side to the Hayun Street side
 function onFloor(id,f,on){const r=el('div',{className:'row',role:'group'});r.setAttribute('aria-label',say('Choose an apartment'));for(const[z,n]of Object.entries(lvl[id].apts)){const b=btn(say('Apt {0}',n),()=>f(n),{...(on===undefined?{}:{on:n===on}),l:say('Apartment {0}: {1}',n,say(side[z]))});b.style.flex='1';r.append(b)}return r}
@@ -285,7 +288,7 @@ function ui(){const X=$('#ctx'),F=document.activeElement,had=X.contains(F)?[F.ta
    if(!/^[BR]/.test(st.floor))X.append(onFloor(st.floor,n=>{st.sel=true;open('apt',{n,lv:st.floor})}),el('div',{className:'row'},furnB(),cutB()))}
  if((m==='apt'||m==='walk')&&!st.tour&&!st.view){X.append(el('div',{className:'row'},chooser(),furnB(),N.shareB()));
   if(m==='apt'){if(innerWidth>=700)X.append(facts());const r=el('div',{className:'scroll'},cutB(),btn(say('Room sizes'),sizes));X.append(r);if(a.lv.length>1)for(const i of a.lv)r.append(btn(say('Floor {0}',i),()=>go({lv:i},()=>{st.lv=i;rebuild();frame()}),{on:i===aptLv()}))}
-  else{const s=el('div',{className:'scroll'},st.place?doorsB():N.viewB());if(a.lv.length>1)for(const i of a.lv)if(i!==aptLv())s.append(btn(say(i==='10'?'Stairs up':'Stairs down'),()=>go({lv:i},()=>{st.lv=i;rebuild();goRoom(aptRooms()[0])}),{p:1}));const cnt={};for(const r of aptRooms()){const n=say(rname(r));cnt[n]=(cnt[n]||0)+1;s.append(btn(n+(cnt[n]>1?' '+cnt[n]:''),()=>goRoom(r)))}X.append(s);if(st.place&&innerWidth>=700)X.append(el('p',{className:'credit',textContent:say('The plans name the cupboards and rooms and show the bins and bicycles. The equipment inside the cupboards and the gas room is illustrative.')}))}}
+  else{const s=el('div',{className:'scroll'},st.place?doorsB():N.viewB());if(a.lv.length>1)for(const i of a.lv)if(i!==aptLv())s.append(btn(say(i==='10'?'Stairs up':'Stairs down'),()=>go({lv:i},()=>{st.lv=i;rebuild();goRoom(aptRooms()[0])}),{p:1}));const cnt={};for(const r of aptRooms()){const n=say(rname(r));cnt[n]=(cnt[n]||0)+1;s.append(btn(n+(cnt[n]>1?' '+cnt[n]:''),()=>goRoom(r)));if(st.place&&st.furn&&r===aptRooms()[0])s.append(mailB())}X.append(s);if(st.place)X.append(el('p',{className:'credit',textContent:say('The plans show the rooms, cupboards, bins and bicycles. The mailboxes, their position and the equipment are illustrative.')}))}}
  if(had){const c=[...X.querySelectorAll('button,select')],k=c.find(e=>e.tagName===had[0]&&had[1]&&(e.getAttribute('aria-label')||e.textContent)===had[1])||(X.dataset.m===m?c[Math.min(had[2],c.length-1)]:$('#tabs [aria-pressed=true]'));k?.focus({preventScroll:true})}X.dataset.m=m;
  document.documentElement.style.setProperty('--dockh',$('#dock').offsetHeight+'px')}
 let back=null;
