@@ -266,8 +266,8 @@ const up=e=>{if(!ptr.delete(e.pointerId))return;pd=0;if(e.type==='pointerup'&&mo
 canvas.addEventListener('wheel',e=>{e.preventDefault();if(st.mode!=='walk')return zoom(Math.exp(e.deltaY*.0012));if(e.ctrlKey)return zoom(Math.exp(e.deltaY*.006)); // ctrl: a trackpad pinch
  // a brush of the trackpad must not throw a walker out of the room: gentler, nothing while walking, and leaving
  // or entering the view from above takes a new scroll after a pause
- const fresh=e.timeStamp-wheelAt>250;wheelAt=e.timeStamp;if(fresh)wheelIn=walk.gz<OUT;if(walk.go)return;const f=Math.exp(e.deltaY*(wheelIn?.0006:.0012)),z=walk.gz+Math.log2(f)*1.15;
- if(wheelIn?z>1&&walk.gz<.999:z<OUT&&walk.gz>OUT+.001){walk.gz=wheelIn?1-1e-4:OUT;edgeAt=e.timeStamp;kick()}else if((wheelIn?z>1:z<OUT)&&(!fresh||e.timeStamp-edgeAt<400)){}else zoom(f)},{passive:false});let wheelAt=0,wheelIn=true,edgeAt=0;
+ if(walk.go)return;const fresh=e.timeStamp-wheelAt>250;wheelAt=e.timeStamp;if(fresh)wheelIn=walk.gz<OUT;const f=Math.exp(e.deltaY*(wheelIn?.0006:.0012)),z=walk.gz+Math.log2(f)*1.15;
+ if(wheelIn?z>1&&walk.gz<.999:z<OUT&&walk.gz>OUT+.001){walk.gz=wheelIn?1-1e-4:OUT;kick()}else if((wheelIn?z>1:z<OUT)&&!fresh){}else zoom(f)},{passive:false});let wheelAt=0,wheelIn=true;
 function zoom(f){if(st.mode==='walk'){let z=walk.gz+Math.log2(f)*1.15;if(z>1&&walk.gz<=1)z=OUT+.12;else if(z<OUT&&walk.gz>=OUT)z=.72;walk.gz=Math.max(-1,Math.min(OUT+1.75,z));kick();return}orb.dist=goal.dist=Math.max(4,Math.min(170,orb.dist*f));kick()}
 function pan(dx,dy){const s=orb.dist*.0011*(st.mode==='building'?1:1),r=new T.Vector3(1,0,0).applyQuaternion(cam.quaternion),u=st.mode==='building'?new T.Vector3(0,1,0):new T.Vector3(-Math.sin(orb.yaw),0,-Math.cos(orb.yaw));orb.t.addScaledVector(r,-dx*s).addScaledVector(u,dy*s);orb.t.x=Math.max(-15,Math.min(55,orb.t.x));orb.t.z=Math.max(-25,Math.min(18,orb.t.z));orb.t.y=Math.max(-10,Math.min(40,orb.t.y));goal.t.copy(orb.t);kick()}
 const rc=new T.Raycaster;
@@ -295,7 +295,7 @@ function move(dx,dy){const to=(a,b)=>{if(!free(walk.x+a,walk.y+b))return 0;walk.
  const L=Math.hypot(dx,dy),w=wallAt(walk.x,walk.y,dx,dy);if(!w)return 0;const c=dx*w[0]+dy*w[1],sx=w[0]*c,sy=w[1]*c;
  const slide=()=>{const n=to(sx,sy);if(n)return n;const q=wallAt(walk.x,walk.y,sx,sy);if(!q)return 0;const k=dx*q[0]+dy*q[1];return Math.abs(k)>L*.1?to(q[0]*k,q[1]*k):0};
  if(Math.abs(c)>L*.35)return slide();
- const ux=dx/L,uy=dy/L;for(let o=6;o<=30;o+=6)for(const g of[1,-1]){const a=-uy*g,b=ux*g;let ok=true;for(let i=6;i<=o&&ok;i+=6)ok=free(walk.x+a*i,walk.y+b*i);for(let i=10;i<=50&&ok;i+=10)ok=free(walk.x+a*o+ux*i,walk.y+b*o+uy*i);if(ok)return to(a*L*.6,b*L*.6)}
+ const ux=dx/L,uy=dy/L;for(let o=6;o<=30;o+=6)for(const g of[1,-1]){const a=w[0]*g,b=w[1]*g;let ok=true;for(let i=6;i<=o&&ok;i+=6)ok=free(walk.x+a*i,walk.y+b*i);for(let i=10;i<=50&&ok;i+=10)ok=free(walk.x+a*o+ux*i,walk.y+b*o+uy*i);if(ok&&(n=to(a*L*.6,b*L*.6)))return n}
  return Math.abs(c)>L*.08?slide():0}
 function step(dt){const on=(a,b)=>keys[a]||keys[b]?1:0,ease=(v,to,tau)=>calm?to:to+(v-to)*Math.exp(-dt/tau);
  const kf=on('KeyW','ArrowUp')-on('KeyS','ArrowDown'),ks=(keys.KeyD?1:0)-(keys.KeyA?1:0),kn=Math.max(1,Math.hypot(kf,ks));
@@ -307,7 +307,7 @@ function step(dt){const on=(a,b)=>keys[a]||keys[b]?1:0,ease=(v,to,tau)=>calm?to:
  if(!want&&v<3)walk.vx=walk.vy=0;
  else if(v){const F=Math.atan2(walk.vy,walk.vx);let D=F-(walk.face??walk.yaw);D=Math.atan2(Math.sin(D),Math.cos(D));walk.face=(walk.face??walk.yaw)+D*Math.min(1,dt*10);
   const n=Math.ceil(v*dt/3);let got=0;for(let i=0;i<n;i++)got+=move(walk.vx*dt/n,walk.vy*dt/n);
-  if(got>.01){act=true;walk.go=1;walk.phase+=dt*8.5}else walk.vx=walk.vy=0;
+  if(got){act=true;walk.go=1;walk.phase+=dt*8.5}else walk.vx=walk.vy=0;
   // a walk to a tapped point ends when a wall keeps it from getting there
   if(walk.to){walk.stuck=got<v*dt*.3?walk.stuck+dt:0;if(walk.stuck>.3)walk.to=null}}
  const h=rise();if(walk.lift!==h){walk.lift=Math.abs(h-walk.lift)<.3?h:ease(walk.lift,h,.1);act=true}
@@ -320,16 +320,17 @@ const pace={k:1,win:[],was:0,tries:0,off:false,at:0,run:0};
 function setRes(r){if(Math.abs(R.getPixelRatio()-r)<.01)return;R.setPixelRatio(r);pace.win=[];pace.run=0;kick()}
 function measure(gap){if(pace.off||st.play||jobs.length||++pace.run<6)return;pace.win.push(gap);if(pace.win.length<40)return;
  const w=pace.win,mean=w.reduce((a,b)=>a+b)/w.length,slow=w.filter(g=>g>21).length;pace.win=[];
- // fewer pixels did not help twice: something else sets the pace (a phone saving power), so keep them all
- if(pace.was&&mean>pace.was*.93){if(++pace.tries>1){pace.k=1;pace.off=true;return}}else pace.tries=0;
- if(slow>4&&motionRes()>Math.min(1,fullRes())+.01){pace.was=mean;pace.k=motionRes()*.75/fullRes()}else pace.was=0}
+ if(slow<=4){pace.was=pace.tries=0;return}
+ // two rounds of fewer pixels did not help: something else sets the pace (a phone saving power), so keep them all
+ if(pace.was){if(mean<=pace.was*.93)pace.tries=0;else if(++pace.tries>1){pace.k=1;pace.off=true;return}}else pace.was=mean;
+ if(motionRes()>Math.min(1,fullRes())+.01)pace.k=motionRes()*.75/fullRes()}
 let last=0,beat=0;
 function loop(t){requestAnimationFrame(loop);const gap=t-last,dt=Math.min(.1,gap/1000||.016);last=t;
  if(st.play&&t-beat>45){const[a,b]=dayOf(st.season);st.hour+=Math.min(.12,(t-beat)/1000)*(b-a+.6)/18;beat=t;if(st.hour>b+.3)st.hour=a-.3;$('#hr').value=st.hour;light()}
  if(st.mode==='walk'){const was=walk.go;if(step(dt)||was!==walk.go)dirty=true;const d=walk.gz-walk.z;if(Math.abs(d)>.002){walk.z+=d*(1-Math.exp(-dt*7));if(Math.abs(walk.gz-walk.z)<=.002)walk.z=walk.gz;const o=walk.z>=1;if(o!==walk.out){walk.out=o;walk.face=walk.yaw;rebuild()}lens();dirty=true}}
  else{const k=1-Math.exp(-dt*6),e=Math.abs(goal.yaw-orb.yaw)+Math.abs(goal.pitch-orb.pitch)+Math.abs(goal.dist-orb.dist)*.1+goal.t.distanceTo(orb.t)*.1;if(e>.001){orb.yaw+=(goal.yaw-orb.yaw)*k;orb.pitch+=(goal.pitch-orb.pitch)*k;orb.dist+=(goal.dist-orb.dist)*k;orb.t.lerp(goal.t,k);dirty=true}}
  if(!dirty){pace.run=0;pace.win=[];if(t-pace.at>500&&!ptr.size)setRes(fullRes());if(!dirty)return}
- else if(t-pace.at<120){measure(gap);setRes(motionRes())}
+ else if(t-pace.at<Math.max(120,gap*2)){measure(gap);setRes(motionRes())}
  dirty=false;pace.at=t;cutU.value.set(st.mode==='floors'?20:orb.t.x,orb.t.y,st.mode==='floors'?-4:orb.t.z,st.mode==='floors'?2:1);if(st.mode==='walk'){if(walk.out)cutU.value.set(walk.x*C,lvl[aptLv()].ffl*C,-walk.y*C,2);else cutU.value.w=0}place();R.render(S,cam);putLabels();settle()}
 // lens: what a zoom changes. size also sets up the canvas again, which costs a frame
 let dockH=0;function size(){dockH=$('#dock').offsetHeight;R.setSize(innerWidth,innerHeight,false);lens();document.documentElement.style.setProperty('--dockh',dockH+'px');kick()}
