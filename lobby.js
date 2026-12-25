@@ -11,7 +11,7 @@ const room=(name,ring,spot,o={})=>{let a=0,x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let
 const along=p=>x=>{if(x<=p[0][0])return p[0][1];for(let i=1;i<p.length;i++)if(x<=p[i][0]){const[a,b]=p[i-1],[c,d]=p[i];return b+(d-b)*(x-a)/(c-a)}return p.at(-1)[1]};
 
 export const PLACES={
- H:{id:'H',z:'LH',lv:['G'],H:305,gi:'lobby-h',name:'Hayun Street entrance',cups:[885,490,PI/2],link:'hayun',out:(x,y,m)=>x<220-m||y<-m||y>770+m,inside:[245,20,1320,750],
+ H:{id:'H',z:'LH',lv:['G'],H:305,gi:'lobby-h',name:'Hayun Street entrance',cups:[885,490,PI/2],mail:[540,465,PI/2],link:'hayun',out:(x,y,m)=>x<220-m||y<-m||y>770+m,inside:[245,20,1320,750],
   // front: y above 400; the paved strip beside the building rises toward the back
   front:along([[-412,-16],[-15,-2],[220,-1]]),side:along([[-412,-16],[-7,-14],[388,-5],[989,5],[1598,15]]),
   rooms:[room('Lobby',[240,322,995,322,995,380,1180,380,1180,226,1320,226,1320,550,1050,550,1050,750,240,750],[300,530,-.05]),
@@ -19,7 +19,7 @@ export const PLACES={
    room('Waste room',[485,20,925,20,925,300,485,300],[600,55,.75],{up:1}),room('Gas room',[245,25,460,25,460,295,245,295],[300,60,.9]),
    room('Stroller and bicycle room',[1015,30,1320,30,1320,205,1160,205,1160,360,1015,360],[1060,60,.72],{up:9}),
    room('Side path',[-412,-200,1598,-200,1598,0,-412,0],[760,-120,PI*.985],{out:1})]},
- M:{id:'M',z:'LM',lv:['B1'],H:264,gi:'lobby-m',name:'Motzkin Street entrance',cups:[3375,660,-PI/2],link:'motzkin',out:(x,y,m)=>x>3720+m||y<-m,inside:[2530,20,3700,730],
+ M:{id:'M',z:'LM',lv:['B1'],H:264,gi:'lobby-m',name:'Motzkin Street entrance',cups:[3375,660,-PI/2],mail:[3515,440,PI/2],link:'motzkin',out:(x,y,m)=>x>3720+m||y<-m,inside:[2530,20,3700,730],
   front:along([[3720,-1],[3985,-2],[4200,-11],[4430,-25]]),side:along([[3145,11],[3530,9],[3740,-1],[4200,-11],[4430,-25]]),
   rooms:[room('Lobby',[2530,380,3270,380,3270,320,3700,320,3700,730,2490,730,2490,580,2530,580],[3640,560,PI]),
    room('Porch',[3720,0,4004,0,4004,341,4209,341,4209,414,4430,414,4430,661,3720,661],[4340,540,PI],{out:1}),
@@ -45,6 +45,10 @@ const BINS={H:[...['binG','binG','binG','binG','binG','binG','binO'].map((c,i)=>
 const BIKES={H:[...[1063,1104,1137].map(x=>[x,360,-1,'x']),...[166,136,88,55].map(y=>[y,1320,-1,'y'])],M:[...[3104,3135,3184,3216].map(x=>[x,360,-1,'x']),...[2990,3021,3061,3110,3140,3181,3221].map(x=>[x,30,1,'x'])]};
 const BIKES_OUT={H:[1262,1302,1334,1383,1414,1463,1494,1543,1574].map(x=>[x,-2,-1,'x']),M:[]};
 const BENCH={H:[-184,722,-15,767],M:[4037,346,4207,390]},MOTO={H:[-78,-271,121,-172],M:[3145,-99,3344,0]};
+// mailboxes, one for each apartment whose front door opens onto this side's lift and stairs. Not drawn on the plans: the place is a suggestion,
+// on the long wall just inside the front door, clear of the cupboard doors, the lift, the stairs and the way out.
+export const MAIL={H:{x:465,y:750,z:66,cols:5,ids:[2,4,5,7,8,10,11,13,14,16,17,19,20,22,23,25,26,28,29]},M:{x:3440,y:730,z:100,cols:5,ids:[1,3,6,9,12,15,18,21,24,27]}};
+const BOXW=30,BOXH=24,BOXD=20,mailRows=p=>Math.ceil(MAIL[p].ids.length/MAIL[p].cols),mailAt=(p,i)=>{const{x,z,cols}=MAIL[p];return[x+i%cols*BOXW,z+(mailRows(p)-1-Math.floor(i/cols))*BOXH]};
 // open door leaves: [x0,y0,x1,y1, how it is made]
 const LEAF={H:[[100,584,220,590,'glass'],[346,-90,350,0,'vent'],[664,-110,670,0,'vent'],[1126,-100,1130,0,'steel']],M:[[3720,584,3840,590,'glass'],[3585,-90,3590,0,'vent'],[3365,-110,3370,0,'vent'],[2975,270,2980,360,'steel']]};
 // closed doors: [x0,y0,x1,y1, how, height]
@@ -52,7 +56,7 @@ const SHUT={H:[[1326,230,1331,355,'steel',210],[1327,385,1332,490,'entry',230],[
 const CYL={H:[272,312,352,392,432].map(x=>[x,270]),M:[[3600,270],[3639,270],[3676,270],[3676,231]]};
 // floor area taken by things, for working out where a person can walk (lobby-walk.js)
 export const solids=p=>({always:[...LEAF[p].map(l=>l.slice(0,4)),...CYL[p].map(([x,y])=>[x-19,y-19,x+19,y+19]),BENCH[p]],
- furn:[...BINS[p].map(([,x,y,s])=>[x-29,Math.min(y,y+s*82),x+29,Math.max(y,y+s*82)]),...[...BIKES[p],...BIKES_OUT[p]].map(([a,w,s,ax])=>{const q=[Math.min(w,w+s*106),Math.max(w,w+s*106)];return ax==='x'?[a-20,q[0],a+20,q[1]]:[q[0],a-20,q[1],a+20]}),MOTO[p],...(p==='H'?[[1040,232,1090,330]]:[])],
+ furn:[[MAIL[p].x-2,MAIL[p].y-BOXD-2,MAIL[p].x+MAIL[p].cols*BOXW+2,MAIL[p].y],...BINS[p].map(([,x,y,s])=>[x-29,Math.min(y,y+s*82),x+29,Math.max(y,y+s*82)]),...[...BIKES[p],...BIKES_OUT[p]].map(([a,w,s,ax])=>{const q=[Math.min(w,w+s*106),Math.max(w,w+s*106)];return ax==='x'?[a-20,q[0],a+20,q[1]]:[q[0],a-20,q[1],a+20]}),MOTO[p],...(p==='H'?[[1040,232,1090,330]]:[])],
  open:CUP[p].flatMap(([,a,b,k,f])=>{const s=Math.sign(f-k),w=(b-a)/2;return[[a,Math.min(f,f+s*w),a+3,Math.max(f,f+s*w)],[b-3,Math.min(f,f+s*w),b,Math.max(f,f+s*w)]]}),
  cups:CUP[p].map(([,a,b,k,f])=>[a,Math.min(k,f),b,Math.max(k,f)])});
 
@@ -100,7 +104,7 @@ function leaf(K,[x0,y0,x1,y1,how],z,top){const V=x1-x0<y1-y0,B=(m,u0,u1,t0,t1,a,
  B('fireD',0,n,-2.2,2.2,z+1,top);const hinge=how==='shut'?1:0,e=hinge?9:9;for(const s of[-1,1]){if(how==='vent')for(let h=z+22;h<top-24;h+=7.5)B('groove',12,n-12,s*2.1-.5,s*2.1+.5,h,h+3.6,.2);B('steel',e-2.4,e+2.4,s*2.2-.5,s*2.2+.5,z+93,z+112);B('steel',e-1,e+13,s*6.2-1,s*6.2+1,z+101,z+103,.8);B('steel',e-1,e+1,Math.min(0,s*6),Math.max(0,s*6),z+101,z+103)}}
 // what: int (fixed) or furn (things people bring)
 export function build(p,what,cut,S){const K=kit(S,cut),P=PLACES[p],H=P.H,up=n=>P.rooms.find(r=>r.labs[0][0]===n).up;
- if(what==='furn'){for(const b of BINS[p])bin(K,b,up('Waste room'));BIKES[p].forEach((b,i)=>bike(K,b,i,up('Stroller and bicycle room')));if(p==='H')stroller(K,1065,281,9);return}
+ if(what==='furn'){for(const b of BINS[p])bin(K,b,up('Waste room'));BIKES[p].forEach((b,i)=>bike(K,b,i,up('Stroller and bicycle room')));if(p==='H')stroller(K,1065,281,9);mailboxes(K,p);return}
  for(const[kind,a,b,k,f]of CUP[p]){const s=Math.sign(f-k),d=q=>k+s*q;INSIDE[kind](K,a,b,d,p);
   // wall above the doors, a plinth and a thin frame
   K.box('cup',a-.2,f-s*3,212,b+.2,f,H,.2);K.box('trim',a,f-s*4,0,b,f-s*1,5,.2);for(const x of[a,b-2.5])K.box('trim',x,f-s*4,5,x+2.5,f+s*.4,212,.2);K.box('trim',a,f-s*4,209.5,b,f+s*.4,212,.2);K.box('lobby',a,k,-1,b,f,.4,.1)}
@@ -120,6 +124,8 @@ export function build(p,what,cut,S){const K=kit(S,cut),P=PLACES[p],H=P.H,up=n=>P
  // downlights
  const spots=LIGHTS[p];
  if(cut>H)for(const[x,y]of spots){S.loft('trim',x,y,[[8,8,H-.1],[8,8,H-1.2],[6.4,6.4,H-1.4],[6,6,H-.3]],22,2,false);const g=S.g('glow');for(let i=0;i<18;i++){const a=i/9*PI,c=(i+1)/9*PI;for(const v of[[x,y],[x+Math.cos(c)*6.4,y+Math.sin(c)*6.4],[x+Math.cos(a)*6.4,y+Math.sin(a)*6.4]])g.v(v[0],v[1],H-.6,0,0,-1)}}}
+function mailboxes(K,p){const{x,y,z,cols,ids}=MAIL[p],n=cols*mailRows(p),f=y-BOXD;K.box('frame',x-2,f+1.6,z-2,x+cols*BOXW+2,y,z+mailRows(p)*BOXH+2,.6);
+ for(let i=0;i<n;i++){const[a,b]=mailAt(p,i);K.box('fireD',a+.5,f,b+.5,a+BOXW-.5,f+3,b+BOXH-.5,.5);if(i>=ids.length)continue;K.box('black',a+4,f-.15,b+17.2,a+BOXW-4,f+1,b+20.2,.1);K.box('steel',a+3.4,f-.9,b+19.6,a+BOXW-3.4,f+.6,b+21,.4);K.box('steel',a+BOXW-6,f-.8,b+7,a+BOXW-3.6,f+.4,b+9.4,.5)}}
 function stroller(K,x,y,z){const P=(a,h,w)=>[x+w,y+a,z+h];for(const a of[-34,36])for(const w of[-20,20])K.ring('rubber',(p,h,c)=>P(a+p,h+10,w+c),0,0,a<0?6:9,1.9,18,6);const t=(m,p,r)=>K.tube(m,p.map(q=>P(...q)),r);for(const w of[-19,19]){t('galv',[[36,12,w],[4,52,w],[-6,62,w]],1.1);t('galv',[[-34,8,w],[6,54,w],[44,98,w]],1.1)}t('rubber',[[44,98,-19],[48,101,-10],[48,101,10],[44,98,19]],1.7);K.box('fabric',x-16,y-26,z+42,x+16,y+16,z+49,3,3);K.box('fabric',x-16,y+8,z+44,x+16,y+16,z+88,3,3);t('fabric',[[12,88,0],[2,98,0],[-12,96,0]],14);K.box('fabric',x-15,y-14,z+16,x+15,y+22,z+26,3,2)}
 // cupboard doors, on their own so they can swing
 export function doors(p,open,cut,S){const K=kit(S,cut);for(const[kind,a,b,k,f]of CUP[p]){const s=Math.sign(f-k),w=(b-a)/2,z0=6,z1=209;void kind;
@@ -165,4 +171,9 @@ export function signs(p,{say,mat}){const g=new T.Group,draws=[],P=PLACES[p],geo=
  for(const[kind,a,b,k,f]of CUP[p]){const s=Math.sign(f-k);put(TITLE[kind],(a+b)/2,f+s*.8,222,'y',s,Math.min(b-a-4,52),10)}
  if(p==='H'){put('Stairs',1319,292,222,'x',-1,40,10);put('Gas room',305,-3,222,'y',-1,52,11);put('Waste room',615,-3,222,'y',-1,60,11);put('Stroller and bicycle room',1080,-3,222,'y',-1,90,11)}
  else{put('Stairs',2682,380.8,222,'y',1,40,10);put('Gas room',3632,-3,222,'y',-1,52,11);put('Waste room',3420,-3,222,'y',-1,60,11);put('Stroller and bicycle room',3020,380.8,222,'y',1,78,10)}
- void P;return{group:g,draws}}
+ // the mailboxes' heading and apartment numbers come and go with the things
+ const things=new T.Group,{x,y,z,cols,ids}=MAIL[p],n0=g.children.length;put('Mailboxes',x+cols*BOXW/2,y-.8,z+mailRows(p)*BOXH+13,'y',-1,60,11);things.add(...g.children.slice(n0));
+ {const N=6,W=128,H=64,c=document.createElement('canvas');c.width=N*W;c.height=5*H;const q=c.getContext('2d');q.fillStyle='#f3f1ea';q.fillRect(0,0,c.width,c.height);q.fillStyle='#22272a';q.textAlign='center';q.textBaseline='middle';q.font=`700 50px "Avenir Next","Segoe UI",system-ui,sans-serif`;
+  const pos=[],uv=[],nor=[];ids.forEach((id,i)=>{const[a,b]=mailAt(p,i),u=i%N,v=Math.floor(i/N);q.fillText(String(id),(u+.5)*W,(v+.53)*H);const x0=a+4,x1=a+16,z0=b+5.2,z1=b+11.2,Y=y-BOXD-.12,U=[u/N,(u+1)/N],V=[1-(v+1)/5,1-v/5];for(const[s,t]of[[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){pos.push((s?x1:x0)*C,(t?z1:z0)*C,-Y*C);uv.push(U[s],V[t]);nor.push(0,0,1)}});
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;const G=new T.BufferGeometry;for(const[k,a,s]of[['position',pos,3],['uv',uv,2],['normal',nor,3]])G.setAttribute(k,new T.Float32BufferAttribute(a,s));const m=new T.Mesh(G,mat(t));m.receiveShadow=true;things.add(m)}
+ g.add(things);void P;return{group:g,draws,things}}
