@@ -117,7 +117,7 @@ const path=new T.Group,PC=new T.Vector3(20,0,-4),PR=66;S.add(path);
 const pathM=(c,o)=>new T.LineBasicMaterial({color:c,transparent:true,opacity:o,depthTest:false,fog:false,toneMapped:false}),dotM=new T.MeshBasicMaterial({color:'#ffb52e',depthTest:false,transparent:true,fog:false,toneMapped:false}),ball=new T.Mesh(new T.SphereGeometry(2.1,20,14),dotM),tick=new T.SphereGeometry(.55,10,8);ball.renderOrder=6;
 function drawPath(){for(const o of path.children)if(o.isLine){o.geometry.dispose();o.material.dispose()}path.clear();for(let s=0;s<4;s++){const[a,b]=dayOf(s),on=s===st.season;if(!on&&s===3||!on&&s===1&&st.season===3)continue;const P=[];for(let i=0;i<=72;i++)P.push(sunAt(a+(b-a)*i/72,s).v.multiplyScalar(PR).add(PC));const g=new T.BufferGeometry().setFromPoints(P),l=new T.Line(g,on?pathM('#e08a00',.95):pathM('#8a6a3a',.38));l.renderOrder=5;path.add(l);
   if(on)for(let h=Math.ceil(a);h<=b;h++){const m=new T.Mesh(tick,dotM);m.position.copy(sunAt(h,s).v).multiplyScalar(PR).add(PC);m.renderOrder=5;path.add(m)}}path.add(ball)}
-const orb={yaw:.62,pitch:.32,dist:80,t:new T.Vector3(20,15,-4)},goal={yaw:.62,pitch:.32,dist:80,t:new T.Vector3(20,15,-4)},walk={x:0,y:0,yaw:0,pitch:0,to:null,z:0,gz:0,out:false,phase:0};
+const orb={yaw:.62,pitch:.32,dist:80,t:new T.Vector3(20,15,-4)},goal={yaw:.62,pitch:.32,dist:80,t:new T.Vector3(20,15,-4)},walk={x:0,y:0,yaw:0,pitch:0,to:null,z:0,gz:0,out:false,phase:0,vx:0,vy:0,turn:0,lift:0,stuck:0,go:0};
 let dirty=true,envKey='';const kick=()=>{dirty=true};
 const apt=()=>APT[st.n||1],aptLv=()=>{const a=apt();return a.lv.includes(st.lv)?st.lv:a.lv[0]};
 const side={N:'Motzkin Street side',M:'middle, facing west',S:'Hayun Street side'};
@@ -139,7 +139,7 @@ function go(change,fn){const s={...st,...change};if(!jobs.length&&seen.has(viewK
 // after each drawn frame
 function settle(){$('#load')?.remove();if(jobs.length)return;seen.add(viewKey(st));busy(giWait?'sun':'',say('Adding daylight…'))}
 function rebuild(){
- giTk=null;giWait=false;world.clear();hi.clear();clip(st.mode==='walk'?(walk.out?FC:0):/apt|floors/.test(st.mode)&&st.cut&&!(st.mode==='floors'&&/^[BR]/.test(st.floor))?FC:0);const m=st.mode,inside=m==='walk';site.visible=true;
+ giTk=null;giWait=false;bake=null;world.clear();hi.clear();clip(st.mode==='walk'?(walk.out?FC:0):/apt|floors/.test(st.mode)&&st.cut&&!(st.mode==='floors'&&/^[BR]/.test(st.floor))?FC:0);const m=st.mode,inside=m==='walk';site.visible=true;
  MAT.glass.opacity=m==='building'?.86:.16;MAT.rail.opacity=.3;MAT.curtain.opacity=m==='walk'?.86:.7;GI.on.value=0;
  if(m==='building'){for(const l of M.levels)world.add(group(l.id,'ext'));}
  if(m==='floors'){const k=lvl[st.floor],bs=/^B/.test(k.id);site.visible=!bs;const cut=k.id==='R'?1e9:bs?160:st.cut?FC:1e9;
@@ -182,21 +182,33 @@ const man=new T.Group;S.add(man);{const c=document.createElement('canvas');c.wid
  const cap=(r,l)=>new T.CapsuleGeometry(r,l,6,16);man.legs=[-1,1].map(s=>{const g=new T.Group;g.position.set(0,.88,s*.095);g.add(f(cap(.075,.62),tr,0,-.42,0),f(cap(.05,.13),hr,.05,-.83,0));g.children[1].rotation.z=Math.PI/2;man.add(g);return g});man.arms=[-1,1].map(s=>{const g=new T.Group;g.position.set(0,1.38,s*.235);g.rotation.x=-s*.09;g.add(f(cap(.05,.42),sh,0,-.25,0),f(new T.SphereGeometry(.05,14,10),sk,0,-.56,0));man.add(g);return g});
  man.add(f(cap(.16,.34),sh,0,1.16,0,.78,1,1.22),f(cap(.055,.08),sk,0,1.5,0),f(new T.SphereGeometry(.108,24,18),sk,.01,1.64,0,1,1.16,.9),f(new T.SphereGeometry(.114,24,18),hr,-.018,1.668,0,1,1.08,.95));man.visible=false}
 const OUT=1.15;
+// The light of a room is six small pictures of it plus a filter. In mid-walk that is spread over seven frames, so a
+// doorway costs no pause; the last few rooms are kept.
+const envs=new Map;let bake=null;
+const lightCam=(f)=>{const e=S.environment,tm=R.toneMapping;S.environment=envOut;R.toneMapping=T.NoToneMapping;around.detail.visible=false;f();around.detail.visible=true;R.toneMapping=tm;S.environment=e};
+const forgetEnvs=()=>{for(const e of envs.values())if(e!==envIn)e.dispose();envs.clear();bake=null;envKey=''};
+function useEnv(k,e){const old=envIn;envIn=e;envKey=k;envs.delete(k);envs.set(k,e);for(const[q,v]of envs){if(envs.size<=4)break;if(v!==e){envs.delete(q);v.dispose()}}if(old&&old!==e&&![...envs.values()].includes(old))old.dispose();S.environment=e.texture}
 function roomEnv(){const r=aptRooms().find(r=>pip(walk.x,walk.y,r.ring));if(r&&r!==walk.room){walk.room=r;$('#sub').textContent=subtitle(r)}
- const k=[st.n,aptLv(),aptRooms().indexOf(r),st.furn,GI.on.value,st.play?Math.round(st.hour/1.5):st.hour,st.season].join();if(!r||r.out&&envIn||k===envKey)return;envKey=k;S.environment=envOut;cube.position.set(walk.x*C,cam.position.y-.15,-walk.y*C);R.toneMapping=T.NoToneMapping;around.detail.visible=false;cube.update(R,S);around.detail.visible=true;R.toneMapping=T.ACESFilmicToneMapping;envIn?.dispose();envIn=pm.fromCubemap(cubeT.texture);S.environment=envIn.texture}
-function place(){dome.position.set(20,0,-4);if(st.mode==='walk'&&walk.out){const l=lvl[aptLv()],b=l.id==='G'&&walk.x>2531?35:0,y=(l.ffl+b)*C,d=4.6*Math.pow(1.62,(walk.z-OUT)*2),p=Math.max(.5,Math.min(1.45,.95-walk.pitch*.6)),cp=Math.cos(p);man.position.set(walk.x*C,y,-walk.y*C);man.rotation.y=walk.face??walk.yaw;const sw=Math.sin(walk.phase)*(walk.go||0)*.55;man.legs[0].rotation.z=sw;man.legs[1].rotation.z=-sw;man.arms[0].rotation.z=-sw*.8;man.arms[1].rotation.z=sw*.8;
+ if(envIn)S.environment=envIn.texture;const k=[st.n,aptLv(),aptRooms().indexOf(r),st.furn,GI.on.value,st.play?'p'+Math.round(st.hour/1.5):st.hour,st.season].join();if(!r||r.out&&envIn)return;if(k===envKey){bake=null;return}
+ if(envs.has(k)){bake=null;return useEnv(k,envs.get(k))}
+ if(bake?.k!==k){bake={k,i:0};cube.position.set(walk.x*C,cam.position.y-.15,-walk.y*C)}
+ if(!envIn||!(walk.go||st.play)){lightCam(()=>cube.update(R,S));bake=null;return useEnv(k,pm.fromCubemap(cubeT.texture))}
+ if(bake.i<6){const i=bake.i++;lightCam(()=>{cube.updateMatrixWorld();const t=R.getRenderTarget();R.setRenderTarget(cubeT,i);R.render(S,cube.children[i]);R.setRenderTarget(t)});kick()}
+ else{bake=null;useEnv(k,pm.fromCubemap(cubeT.texture))}}
+function place(){dome.position.set(20,0,-4);if(st.mode==='walk'&&walk.out){const l=lvl[aptLv()],y=(l.ffl+walk.lift)*C,d=4.6*Math.pow(1.62,(walk.z-OUT)*2),p=Math.max(.5,Math.min(1.45,.95-walk.pitch*.6)),cp=Math.cos(p);man.position.set(walk.x*C,y,-walk.y*C);man.rotation.y=walk.face??walk.yaw;const sw=Math.sin(walk.phase)*(walk.go||0)*.55;man.legs[0].rotation.z=sw;man.legs[1].rotation.z=-sw;man.arms[0].rotation.z=-sw*.8;man.arms[1].rotation.z=sw*.8;
   const t=new T.Vector3(walk.x*C,y+.9,-walk.y*C);cam.position.set(t.x-Math.cos(walk.yaw)*cp*d,t.y+Math.sin(p)*d,t.z+Math.sin(walk.yaw)*cp*d);cam.lookAt(t);S.environment=envOut}
- else if(st.mode==='walk'){const l=lvl[aptLv()],b=l.id==='G'&&walk.x>2531?35:0;cam.position.set(walk.x*C,(l.ffl+b+160)*C,-walk.y*C);const cp=Math.cos(walk.pitch);cam.lookAt(cam.position.x+Math.cos(walk.yaw)*cp,cam.position.y+Math.sin(walk.pitch),cam.position.z-Math.sin(walk.yaw)*cp);cam.updateMatrixWorld();roomEnv()}
+ else if(st.mode==='walk'){const l=lvl[aptLv()];cam.position.set(walk.x*C,(l.ffl+walk.lift+160)*C,-walk.y*C);const cp=Math.cos(walk.pitch);cam.lookAt(cam.position.x+Math.cos(walk.yaw)*cp,cam.position.y+Math.sin(walk.pitch),cam.position.z-Math.sin(walk.yaw)*cp);cam.updateMatrixWorld();roomEnv()}
  else{S.environment=envOut;const c=Math.cos(orb.pitch);const off=$('#dock').offsetHeight/innerHeight;cam.position.set(orb.t.x+Math.sin(orb.yaw)*c*orb.dist,orb.t.y+Math.sin(orb.pitch)*orb.dist,orb.t.z+Math.cos(orb.yaw)*c*orb.dist);cam.lookAt(orb.t);void off}}
 const pip=(x,y,r)=>{let c=false;for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)if(r[i+1]>y!==r[j+1]>y&&x<(r[j]-r[i])*(y-r[i+1])/(r[j+1]-r[i+1])+r[i])c=!c;return c};
 const inP=(x,y,P)=>pip(x,y,P[0])&&!P.slice(1).some(h=>pip(x,y,h));
+const rise=()=>aptLv()==='G'&&walk.x>2531?35:0;
 const free=(x,y)=>M.plans[lvl[aptLv()].plan][st.furn?'walk':'walk0'][apt().z].some(P=>inP(x,y,P));
 function ray(x,y,a){let d=0;while(d<600&&free(x+Math.cos(a)*d,y+Math.sin(a)*d))d+=12;return d}
 const spots=new Map;
 function goRoom(r){const key=[aptLv(),st.n,aptRooms().indexOf(r),st.furn].join();let best=spots.get(key)||null;const[x0,y0,x1,y1]=r.b,look=!r.out&&r.labs.length<2&&r.a<16;const mx=(x0+x1)/2,my=(y0+y1)/2;const near=M.plans[lvl[aptLv()].plan][st.furn?'walk':'walk0'][apt().z][0];
  if(!best)for(let x=x0+15;x<x1;x+=24)for(let y=y0+15;y<y1;y+=24)if(pip(x,y,r.ring)&&inP(x,y,near)){let m=1e9,far=0,fa=0,s=0,av=0;for(let i=0;i<16;i++){const a=i*Math.PI/8,d=ray(x,y,a);av+=Math.min(d,600)/16;m=Math.min(m,d);if(d>far){far=d;fa=a}}s=Math.min(m,45)+av*.5+Math.min(far,500)*.12;if(look){s=Math.hypot(x-mx,y-my)+Math.min(m,24)*2;fa=Math.atan2(my-y,mx-x)}if(!best||s>best.s)best={s,x,y,a:fa}}
  if(!best)for(const P of[near])for(let x=x0-40;x<x1+40;x+=15)for(let y=y0-40;y<y1+40;y+=15)if(inP(x,y,P)){const d=Math.hypot(x-(x0+x1)/2,y-(y0+y1)/2);if(!best||-d>best.s)best={s:-d,x,y,a:Math.atan2((y0+y1)/2-y,(x0+x1)/2-x)}}
- if(best){spots.set(key,best);walk.x=best.x;walk.y=best.y;walk.yaw=r.out?(apt().z==='N'?.35:apt().z==='S'?Math.PI-.35:Math.PI/2):best.a;walk.pitch=look?-.24:-.06;walk.face=walk.yaw;walk.to=null;walk.room=r;$('#sub').textContent=subtitle(r)}kick()}
+ if(best){spots.set(key,best);walk.x=best.x;walk.y=best.y;walk.yaw=r.out?(apt().z==='N'?.35:apt().z==='S'?Math.PI-.35:Math.PI/2):best.a;walk.pitch=look?-.24:-.06;walk.face=walk.yaw;walk.to=null;halt();walk.lift=rise();walk.room=r;$('#sub').textContent=subtitle(r)}kick()}
 const rname=r=>r.labs.length>1?'Living room and kitchen':r.labs[0][0];
 const subtitle=r=>say('Apartment {0}, {1}, {2}',st.n,say(rname(r)).toLowerCase(),m2(r.a));
 // ---------- labels
@@ -210,7 +222,7 @@ function putLabels(){const W=innerWidth,H=innerHeight,done=[];for(const l of[...
 const shift=()=>0;
 // ---------- interface
 const btn=(t,f,o={})=>el('button',{className:'btn'+(o.p?' p':''),textContent:t,onclick:f,...(o.on!==undefined?{'aria-pressed':String(o.on)}:{}),...(o.l?{'aria-label':o.l}:{})});
-function chooser(){const s=el('select',{className:'btn','aria-label':say('Choose an apartment')});if(!st.n)s.append(el('option',{value:'',textContent:say('Choose an apartment'),selected:true,disabled:true}));for(const a of APT)if(a)s.append(el('option',{value:a.n,textContent:say('Apartment {0}: {1}',a.n,`${a.lv.length>1?say('floors 9–10'):lname(a.lv[0])}, ${say(a.z==='N'?'Motzkin':a.z==='S'?'Hayun':'middle')}`),selected:a.n===st.n}));s.onchange=()=>{const n=+s.value;go({n,lv:null},()=>{st.n=n;st.lv=null;st.sel=true;if(st.mode==='floors')st.floor=apt().lv[0];rebuild();if(st.mode==='walk')goRoom(aptRooms()[0]);else if(st.mode!=='building')frame()})};return s}
+function chooser(){const s=el('select',{className:'btn','aria-label':say('Choose an apartment')});if(!st.n)s.append(el('option',{value:'',textContent:say('Choose an apartment'),selected:true,disabled:true}));for(const a of APT)if(a)s.append(el('option',{value:a.n,textContent:say('Apartment {0}: {1}',a.n,`${a.lv.length>1?say('floors 9–10'):lname(a.lv[0])}, ${say(a.z==='N'?'Motzkin':a.z==='S'?'Hayun':'middle')}`),selected:a.n===st.n}));s.onchange=()=>{const n=+s.value;go({n,lv:null},()=>{st.n=n;st.lv=null;st.sel=true;if(st.mode==='floors')st.floor=apt().lv[0];rebuild();if(st.mode==='walk'){goRoom(aptRooms()[0]);canvas.focus({preventScroll:true})}else if(st.mode!=='building')frame()})};return s}
 const furnB=()=>btn(say('Furniture'),()=>go({furn:!st.furn},()=>{st.furn=!st.furn;const w={...walk};rebuild();Object.assign(walk,w);if(st.mode==='walk'&&!free(walk.x,walk.y))goRoom(aptRooms().find(r=>pip(walk.x,walk.y,r.ring))||aptRooms()[0])}),{on:st.furn,l:say('Show furniture')});
 const cutB=()=>btn(say('Full walls'),()=>go({cut:!st.cut},()=>{st.cut=!st.cut;rebuild()}),{on:!st.cut,l:say('Show walls at full height')});
 // the garage is its own page: spots, driving in and out, the walk to the elevators
@@ -243,37 +255,86 @@ $('#play').onclick=()=>{play(!st.play);light()};
 const seas=()=>{$('#seas').replaceChildren(...SEAS.map((s,i)=>btn(say(s[0]),()=>{st.season=i;seas();light()},{on:i===st.season})));for(const b of $('#seas').children)b.style.cssText='flex:1;padding:0 2px;font-size:13px;min-width:0'};seas();
 $('#tabs').onclick=e=>{const m=e.target.dataset?.m;if(m)open(m)};
 // ---------- input
-const ptr=new Map;let moved=0,pd=0,mid=null;
-canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size===1)moved=0;else moved=99;pd=0;mid=null;Object.assign(goal,{yaw:orb.yaw,pitch:orb.pitch,dist:orb.dist});goal.t.copy(orb.t)});
+const ptr=new Map;let moved=0,downAt=0,pd=0,mid=null;
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size===1){moved=0;downAt=e.timeStamp}else moved=99;pd=0;mid=null;Object.assign(goal,{yaw:orb.yaw,pitch:orb.pitch,dist:orb.dist});goal.t.copy(orb.t)});
 canvas.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
  if(ptr.size===2){const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),c=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(pd){zoom(pd/d);if(st.mode!=='walk')pan(c[0]-mid[0],c[1]-mid[1])}pd=d;mid=c}
- else if(st.mode==='walk'){walk.yaw+=dx*.0045;walk.pitch=Math.max(-1.1,Math.min(1.1,walk.pitch+dy*.0045))}
+ else if(st.mode==='walk'){const k=e.pointerType==='mouse'&&!walk.out?MOUSE*cam.fov*RAD/innerHeight:.0045;walk.yaw+=dx*k;walk.pitch=Math.max(-1.1,Math.min(1.1,walk.pitch+dy*k))}
  else if(e.buttons===2||e.shiftKey)pan(dx,dy);
  else{orb.yaw-=dx*.006;orb.pitch=Math.max(st.mode==='building'?-.02:.12,Math.min(1.5,orb.pitch+dy*.005));goal.yaw=orb.yaw;goal.pitch=orb.pitch}kick()});
-const up=e=>{if(!ptr.delete(e.pointerId))return;pd=0;if(e.type==='pointerup'&&moved<9)tap(e.clientX,e.clientY)};canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);canvas.addEventListener('contextmenu',e=>e.preventDefault());
-canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.0012))},{passive:false});
+const up=e=>{if(!ptr.delete(e.pointerId))return;pd=0;if(e.type==='pointerup'&&moved<9&&!(st.mode==='walk'&&e.pointerType==='mouse'&&(e.button||moved>4||e.timeStamp-downAt>400)))tap(e.clientX,e.clientY)};canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('wheel',e=>{e.preventDefault();if(st.mode!=='walk')return zoom(Math.exp(e.deltaY*.0012));if(e.ctrlKey)return zoom(Math.exp(e.deltaY*.006)); // ctrl: a trackpad pinch
+ // a brush of the trackpad must not throw a walker out of the room: gentler, nothing while walking, and leaving
+ // or entering the view from above takes a new scroll after a pause
+ const fresh=e.timeStamp-wheelAt>250;wheelAt=e.timeStamp;if(fresh)wheelIn=walk.gz<OUT;if(walk.go)return;const f=Math.exp(e.deltaY*(wheelIn?.0006:.0012)),z=walk.gz+Math.log2(f)*1.15;
+ if(wheelIn?z>1&&walk.gz<.999:z<OUT&&walk.gz>OUT+.001){walk.gz=wheelIn?1-1e-4:OUT;edgeAt=e.timeStamp;kick()}else if((wheelIn?z>1:z<OUT)&&(!fresh||e.timeStamp-edgeAt<400)){}else zoom(f)},{passive:false});let wheelAt=0,wheelIn=true,edgeAt=0;
 function zoom(f){if(st.mode==='walk'){let z=walk.gz+Math.log2(f)*1.15;if(z>1&&walk.gz<=1)z=OUT+.12;else if(z<OUT&&walk.gz>=OUT)z=.72;walk.gz=Math.max(-1,Math.min(OUT+1.75,z));kick();return}orb.dist=goal.dist=Math.max(4,Math.min(170,orb.dist*f));kick()}
 function pan(dx,dy){const s=orb.dist*.0011*(st.mode==='building'?1:1),r=new T.Vector3(1,0,0).applyQuaternion(cam.quaternion),u=st.mode==='building'?new T.Vector3(0,1,0):new T.Vector3(-Math.sin(orb.yaw),0,-Math.cos(orb.yaw));orb.t.addScaledVector(r,-dx*s).addScaledVector(u,dy*s);orb.t.x=Math.max(-15,Math.min(55,orb.t.x));orb.t.z=Math.max(-25,Math.min(18,orb.t.z));orb.t.y=Math.max(-10,Math.min(40,orb.t.y));goal.t.copy(orb.t);kick()}
 const rc=new T.Raycaster;
 function tap(x,y){rc.setFromCamera(new T.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),cam);
  if(st.mode==='building'||st.mode==='floors'){picks.updateMatrixWorld(true);const ps=picks.children.filter(p=>st.mode==='building'||lvl[st.floor].apts[M.plans[lvl[st.floor].plan]&&APT[p.userData.n].z]===p.userData.n&&Math.abs(p.position.y-lvl[st.floor].ffl*C)<.01);for(const p of ps)p.material.side=T.FrontSide;const h=rc.intersectObjects(ps)[0];if(h){const n=h.object.userData.n;st.sel=true;if(st.mode==='floors')open('apt',{n,lv:st.floor});else{st.n=n;st.lv=null;rebuild()}}}
- else if(st.mode==='walk'){const l=lvl[aptLv()],b=l.id==='G'&&walk.x>2531?35:0,P=new T.Plane(new T.Vector3(0,1,0),-(l.ffl+b)*C),q=rc.ray.intersectPlane(P,new T.Vector3);if(q)walk.to=[q.x/C,-q.z/C]}kick()}
-const keys={};addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName)||!$('#sheet').hidden)return;keys[e.code]=1;if(/^Arrow/.test(e.code)&&(st.mode==='walk'||e.target===canvas))e.preventDefault();if(st.mode==='walk'){if(e.key==='+'||e.key==='=')zoom(.75);if(e.key==='-')zoom(1.34)}if(st.mode!=='walk'&&e.target===canvas){const k={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,.08],ArrowDown:[0,-.08]}[e.code];if(k){orb.yaw+=k[0];orb.pitch=Math.max(0,Math.min(1.5,orb.pitch+k[1]));goal.yaw=orb.yaw;goal.pitch=orb.pitch}if(e.key==='+'||e.key==='=')zoom(.88);if(e.key==='-')zoom(1.14)}kick()});addEventListener('keyup',e=>{keys[e.code]=0});addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
+ else if(st.mode==='walk'){const l=lvl[aptLv()],b=rise(),P=new T.Plane(new T.Vector3(0,1,0),-(l.ffl+b)*C),q=rc.ray.intersectPlane(P,new T.Vector3);if(q){walk.to=[q.x/C,-q.z/C];walk.stuck=0}}kick()}
+const keys={};addEventListener('keydown',e=>{if(!$('#sheet').hidden||e.metaKey||e.ctrlKey||e.altKey)return;
+ // a list or the time slider keeps its arrows, but letters still walk
+ if(/INPUT|SELECT/.test(e.target.tagName)){if(st.mode!=='walk'||!/^Key[WASDQE]$/.test(e.code))return;e.preventDefault()}
+ keys[e.code]=1;if(/^Arrow/.test(e.code)&&(st.mode==='walk'||e.target===canvas))e.preventDefault();if(st.mode==='walk'){if(e.key==='+'||e.key==='=')zoom(.75);if(e.key==='-')zoom(1.34)}if(st.mode!=='walk'&&e.target===canvas){const k={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,.08],ArrowDown:[0,-.08]}[e.code];if(k){orb.yaw+=k[0];orb.pitch=Math.max(0,Math.min(1.5,orb.pitch+k[1]));goal.yaw=orb.yaw;goal.pitch=orb.pitch}if(e.key==='+'||e.key==='=')zoom(.88);if(e.key==='-')zoom(1.14)}kick()});const letGo=()=>{for(const k in keys)keys[k]=0};
+// macOS sends no keyup for a key released while Cmd is down
+addEventListener('keyup',e=>{keys[e.code]=0;if(e.key==='Meta')letGo()});addEventListener('blur',letGo);document.addEventListener('visibilitychange',letGo);
 $('#zin').onclick=()=>{zoom(st.mode==='walk'?.7:.8)};$('#zout').onclick=()=>{zoom(st.mode==='walk'?1.43:1.25)};
 const joy=$('#joy'),nub=$('#nub'),jv=[0,0];const jm=e=>{const b=joy.getBoundingClientRect();let x=(e.clientX-b.left-56)/42,y=(e.clientY-b.top-56)/42;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}jv[0]=x;jv[1]=y;nub.style.transform=`translate(${x*32}px,${y*32}px)`;kick()},je=()=>{jv[0]=jv[1]=0;nub.style.transform=''};
 joy.onpointerdown=e=>{joy.setPointerCapture(e.pointerId);jm(e)};joy.onpointermove=e=>{if(e.buttons||e.pressure)jm(e)};joy.onpointerup=joy.onpointercancel=je;
-function step(dt){const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jv[1],s=(keys.KeyD?1:0)-(keys.KeyA?1:0)+jv[0]*.55,t=(keys.ArrowRight||keys.KeyE?1:0)-(keys.ArrowLeft||keys.KeyQ?1:0)+jv[0]*.55;let act=false;if(t){walk.yaw-=t*dt*1.5;act=true}
- let vx=Math.cos(walk.yaw)*f+Math.sin(walk.yaw)*s,vy=Math.sin(walk.yaw)*f-Math.cos(walk.yaw)*s;if(f||s){walk.to=null}else if(walk.to){const dx=walk.to[0]-walk.x,dy=walk.to[1]-walk.y,d=Math.hypot(dx,dy);if(d<6)walk.to=null;else{vx=dx/d*1.25;vy=dy/d*1.25}}
- walk.go=0;if(vx||vy){const F=Math.atan2(vy,vx);let D=F-(walk.face??walk.yaw);D=Math.atan2(Math.sin(D),Math.cos(D));walk.face=(walk.face??walk.yaw)+D*Math.min(1,dt*10);walk.go=1;walk.phase+=dt*8.5;act=true;const v=170*dt,x=walk.x+vx*v,y=walk.y+vy*v;if(free(x,y)){walk.x=x;walk.y=y;act=true}else if(Math.abs(vx)>.05&&free(x,walk.y)){walk.x=x;act=true}else if(Math.abs(vy)>.05&&free(walk.x,y)){walk.y=y;act=true}else walk.to=null}
+// Walking. Speeds in cm/s, turns in rad/s. Speed and turn build up and die away over about a tenth of a second, so a
+// short press is a small step. MOUSE: how much further than the cursor the room turns.
+const MOUSE=1.5,KEYV=135,TAPV=160,JOYV=170,KEYTURN=1.15,JOYTURN=.825;
+function halt(){walk.vx=walk.vy=walk.turn=0;walk.go=0}
+// the wall in the way of a step, as a unit vector along it
+function wallAt(x,y,dx,dy){let t=2,w=null;for(const P of M.plans[lvl[aptLv()].plan][st.furn?'walk':'walk0'][apt().z]){if(!inP(x,y,P))continue;
+ for(const r of P)for(let i=0,j=r.length-2;i<r.length;j=i,i+=2){const ex=r[i]-r[j],ey=r[i+1]-r[j+1],D=dx*ey-dy*ex;if(!D)continue;const ax=r[j]-x,ay=r[j+1]-y,u=(ax*ey-ay*ex)/D,v=(ax*dy-ay*dx)/D;if(u>=0&&u<=1&&v>=0&&v<=1&&u<t){t=u;const l=Math.hypot(ex,ey);w=[ex/l,ey/l]}}}return w}
+// one short step; returns how far it got. Blocked: slide along the wall; square against it: ease over to a doorway nearby
+function move(dx,dy){const to=(a,b)=>{if(!free(walk.x+a,walk.y+b))return 0;walk.x+=a;walk.y+=b;return Math.hypot(a,b)};let n=to(dx,dy);if(n)return n;
+ const L=Math.hypot(dx,dy),w=wallAt(walk.x,walk.y,dx,dy);if(!w)return 0;const c=dx*w[0]+dy*w[1],sx=w[0]*c,sy=w[1]*c;
+ const slide=()=>{const n=to(sx,sy);if(n)return n;const q=wallAt(walk.x,walk.y,sx,sy);if(!q)return 0;const k=dx*q[0]+dy*q[1];return Math.abs(k)>L*.1?to(q[0]*k,q[1]*k):0};
+ if(Math.abs(c)>L*.35)return slide();
+ const ux=dx/L,uy=dy/L;for(let o=6;o<=30;o+=6)for(const g of[1,-1]){const a=-uy*g,b=ux*g;let ok=true;for(let i=6;i<=o&&ok;i+=6)ok=free(walk.x+a*i,walk.y+b*i);for(let i=10;i<=50&&ok;i+=10)ok=free(walk.x+a*o+ux*i,walk.y+b*o+uy*i);if(ok)return to(a*L*.6,b*L*.6)}
+ return Math.abs(c)>L*.08?slide():0}
+function step(dt){const on=(a,b)=>keys[a]||keys[b]?1:0,ease=(v,to,tau)=>calm?to:to+(v-to)*Math.exp(-dt/tau);
+ const kf=on('KeyW','ArrowUp')-on('KeyS','ArrowDown'),ks=(keys.KeyD?1:0)-(keys.KeyA?1:0),kn=Math.max(1,Math.hypot(kf,ks));
+ const f=kf/kn*KEYV-jv[1]*JOYV,s=ks/kn*KEYV+jv[0]*.55*JOYV,t=(on('ArrowRight','KeyE')-on('ArrowLeft','KeyQ'))*KEYTURN+jv[0]*JOYTURN;let act=false;
+ walk.turn=ease(walk.turn,t,t?.09:.05);if(!t&&Math.abs(walk.turn)<.01)walk.turn=0;if(walk.turn){walk.yaw-=walk.turn*dt;act=true}
+ let vx=Math.cos(walk.yaw)*f+Math.sin(walk.yaw)*s,vy=Math.sin(walk.yaw)*f-Math.cos(walk.yaw)*s;
+ if(f||s)walk.to=null;else if(walk.to){const dx=walk.to[0]-walk.x,dy=walk.to[1]-walk.y,d=Math.hypot(dx,dy);if(d<4)walk.to=null;else{const v=Math.min(TAPV,20+d*4);vx=dx/d*v;vy=dy/d*v}}
+ const want=vx||vy;walk.vx=ease(walk.vx,vx,want?.09:.05);walk.vy=ease(walk.vy,vy,want?.09:.05);const v=Math.hypot(walk.vx,walk.vy);walk.go=0;
+ if(!want&&v<3)walk.vx=walk.vy=0;
+ else if(v){const F=Math.atan2(walk.vy,walk.vx);let D=F-(walk.face??walk.yaw);D=Math.atan2(Math.sin(D),Math.cos(D));walk.face=(walk.face??walk.yaw)+D*Math.min(1,dt*10);
+  const n=Math.ceil(v*dt/3);let got=0;for(let i=0;i<n;i++)got+=move(walk.vx*dt/n,walk.vy*dt/n);
+  if(got>.01){act=true;walk.go=1;walk.phase+=dt*8.5}else walk.vx=walk.vy=0;
+  // a walk to a tapped point ends when a wall keeps it from getting there
+  if(walk.to){walk.stuck=got<v*dt*.3?walk.stuck+dt:0;if(walk.stuck>.3)walk.to=null}}
+ const h=rise();if(walk.lift!==h){walk.lift=Math.abs(h-walk.lift)<.3?h:ease(walk.lift,h,.1);act=true}
  return act}
-let last=0,slow=0,fast=0,beat=0;
-function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||.016);last=t;
+// ---------- sharpness against speed
+// A large Retina screen is up to 20 million pixels, more than many graphics chips can draw 60 times a second. While
+// the picture moves it is drawn with fewer pixels if it has to be; half a second after it stops it is sharp again.
+const fullRes=()=>Math.min(devicePixelRatio,2),motionRes=()=>Math.max(Math.min(1,fullRes()),Math.min(fullRes()*pace.k,Math.sqrt(8e6/(innerWidth*innerHeight))));
+const pace={k:1,win:[],was:0,tries:0,off:false,at:0,run:0};
+function setRes(r){if(Math.abs(R.getPixelRatio()-r)<.01)return;R.setPixelRatio(r);pace.win=[];pace.run=0;kick()}
+function measure(gap){if(pace.off||st.play||jobs.length||++pace.run<6)return;pace.win.push(gap);if(pace.win.length<40)return;
+ const w=pace.win,mean=w.reduce((a,b)=>a+b)/w.length,slow=w.filter(g=>g>21).length;pace.win=[];
+ // fewer pixels did not help twice: something else sets the pace (a phone saving power), so keep them all
+ if(pace.was&&mean>pace.was*.93){if(++pace.tries>1){pace.k=1;pace.off=true;return}}else pace.tries=0;
+ if(slow>4&&motionRes()>Math.min(1,fullRes())+.01){pace.was=mean;pace.k=motionRes()*.75/fullRes()}else pace.was=0}
+let last=0,beat=0;
+function loop(t){requestAnimationFrame(loop);const gap=t-last,dt=Math.min(.1,gap/1000||.016);last=t;
  if(st.play&&t-beat>45){const[a,b]=dayOf(st.season);st.hour+=Math.min(.12,(t-beat)/1000)*(b-a+.6)/18;beat=t;if(st.hour>b+.3)st.hour=a-.3;$('#hr').value=st.hour;light()}
- if(st.mode==='walk'){const was=walk.go;if(step(dt)||was!==walk.go)dirty=true;const d=walk.gz-walk.z;if(Math.abs(d)>.002){walk.z+=d*(1-Math.exp(-dt*7));if(Math.abs(walk.gz-walk.z)<=.002)walk.z=walk.gz;const o=walk.z>=1;if(o!==walk.out){walk.out=o;walk.face=walk.yaw;rebuild()}size();dirty=true}}
+ if(st.mode==='walk'){const was=walk.go;if(step(dt)||was!==walk.go)dirty=true;const d=walk.gz-walk.z;if(Math.abs(d)>.002){walk.z+=d*(1-Math.exp(-dt*7));if(Math.abs(walk.gz-walk.z)<=.002)walk.z=walk.gz;const o=walk.z>=1;if(o!==walk.out){walk.out=o;walk.face=walk.yaw;rebuild()}lens();dirty=true}}
  else{const k=1-Math.exp(-dt*6),e=Math.abs(goal.yaw-orb.yaw)+Math.abs(goal.pitch-orb.pitch)+Math.abs(goal.dist-orb.dist)*.1+goal.t.distanceTo(orb.t)*.1;if(e>.001){orb.yaw+=(goal.yaw-orb.yaw)*k;orb.pitch+=(goal.pitch-orb.pitch)*k;orb.dist+=(goal.dist-orb.dist)*k;orb.t.lerp(goal.t,k);dirty=true}}
- if(!dirty)return;dirty=false;cutU.value.set(st.mode==='floors'?20:orb.t.x,orb.t.y,st.mode==='floors'?-4:orb.t.z,st.mode==='floors'?2:1);if(st.mode==='walk'){if(walk.out)cutU.value.set(walk.x*C,lvl[aptLv()].ffl*C,-walk.y*C,2);else cutU.value.w=0}if(t-fast<120&&dt>.031){if(++slow>25&&R.getPixelRatio()>1.05){R.setPixelRatio(Math.max(1,R.getPixelRatio()*.8));slow=0;size()}}else slow=Math.max(0,slow-1);fast=t;place();R.render(S,cam);putLabels();settle()}
-function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=st.mode==='walk'?(walk.out?50:walk.z>0?66+Math.min(walk.z,1)*26:66+walk.z*32):w/h<.85?48:42;const d=$('#dock').offsetHeight+10,wide=w>=900;cam.setViewOffset(w,h,wide&&st.mode!=='walk'?-190:0,wide?0:st.mode==='walk'?Math.round(d*.3):Math.round((d-78)/2),w,h);cam.updateProjectionMatrix();document.documentElement.style.setProperty('--dockh',$('#dock').offsetHeight+'px');kick()}
-canvas.addEventListener('webglcontextlost',e=>e.preventDefault());canvas.addEventListener('webglcontextrestored',()=>{envOut=new T.PMREMGenerator(R).fromScene(envS,.02).texture;envIn=null;envKey='';light();size()});
+ if(!dirty){pace.run=0;pace.win=[];if(t-pace.at>500&&!ptr.size)setRes(fullRes());if(!dirty)return}
+ else if(t-pace.at<120){measure(gap);setRes(motionRes())}
+ dirty=false;pace.at=t;cutU.value.set(st.mode==='floors'?20:orb.t.x,orb.t.y,st.mode==='floors'?-4:orb.t.z,st.mode==='floors'?2:1);if(st.mode==='walk'){if(walk.out)cutU.value.set(walk.x*C,lvl[aptLv()].ffl*C,-walk.y*C,2);else cutU.value.w=0}place();R.render(S,cam);putLabels();settle()}
+// lens: what a zoom changes. size also sets up the canvas again, which costs a frame
+let dockH=0;function size(){dockH=$('#dock').offsetHeight;R.setSize(innerWidth,innerHeight,false);lens();document.documentElement.style.setProperty('--dockh',dockH+'px');kick()}
+function lens(){const w=innerWidth,h=innerHeight;cam.aspect=w/h;cam.fov=st.mode==='walk'?(walk.out?50:walk.z>0?66+Math.min(walk.z,1)*26:66+walk.z*32):w/h<.85?48:42;const d=dockH+10,wide=w>=900;cam.setViewOffset(w,h,wide&&st.mode!=='walk'?-190:0,wide?0:st.mode==='walk'?Math.round(d*.3):Math.round((d-78)/2),w,h);cam.updateProjectionMatrix()}
+canvas.addEventListener('webglcontextlost',e=>e.preventDefault());canvas.addEventListener('webglcontextrestored',()=>{envOut=new T.PMREMGenerator(R).fromScene(envS,.02).texture;envs.clear();envIn=null;bake=null;envKey='';light();size()});
 addEventListener('resize',()=>{size();if(st.mode!=='walk')frame(true)});new ResizeObserver(size).observe($('#dock'));
 const _set=setMode;setMode=function(m){_set(m);size()};
 function setLang(l){lang=l;try{localStorage.setItem('lang',l)}catch{}const h=document.documentElement;h.lang=l;h.dir=l==='he'?'rtl':'ltr';document.title=say('Motzkin 5 building model');
@@ -281,5 +342,5 @@ function setLang(l){lang=l;try{localStorage.setItem('lang',l)}catch{}const h=doc
 $('#lang').append(...Object.entries(LANGS).map(([value,textContent])=>el('option',{value,textContent,lang:value})));$('#lang').value=lang;setLang(lang);
 $('#lang').onchange=e=>{setLang(e.target.value);light();labels();ui();size();if(st.mode==='apt'||st.mode==='floors')frame()};
 rebuild();size();frame(true);requestAnimationFrame(loop);
-setTimeout(()=>paintTextures(()=>{envKey='';kick()}),300);
-if(location.hostname==='localhost')window.__m={GI,zoom,MAT,st,walk,orb,goal,setMode:m=>setMode(m),rebuild,frame,goRoom,aptRooms,kick,R,APT,free,S,cam,T,site,M,lvl,world,hi,light,play,around,labels,sun};
+setTimeout(()=>paintTextures(()=>{forgetEnvs();kick()}),300);
+if(location.hostname==='localhost')window.__m={pace,bake:()=>bake,envs,move,GI,zoom,MAT,st,walk,orb,goal,setMode:m=>setMode(m),rebuild,frame,goRoom,aptRooms,kick,R,APT,free,S,cam,T,site,M,lvl,world,hi,light,play,around,labels,sun};
