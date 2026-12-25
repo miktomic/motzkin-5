@@ -131,7 +131,7 @@ function clip(z){CP.constant=(lvl[st.mode==='floors'?st.floor:aptLv()].ffl+z+.2)
 // that work starts. Its room daylight is a download, so the view is usable meanwhile and only a pill shows.
 const seen=new Set;let jobs=[],giWait=false;
 const viewKey=s=>{const a=APT[s.n||1],f=s.mode==='floors';return[s.mode,...(s.mode==='building'?[]:[f?s.floor:a.lv.includes(s.lv)?s.lv:a.lv[0],f?'':a.z,s.furn,s.cut])].join()};
-function busy(c,t){const b=$('#busy');if(b.className===c)return;b.className=c;b.firstChild.hidden=!c;$('#busyt').textContent=c?t:''}
+function busy(c,t){const b=$('#busy'),x=$('#busyt');t=c?t:'';if(x.textContent!==t)x.textContent=t;if(b.className===c)return;b.className=c;b.firstChild.hidden=!c}
 // change: the parts of st that fn is about to set
 function go(change,fn){const s={...st,...change};if(!jobs.length&&seen.has(viewKey(s)))return fn();jobs.push(fn);
  busy('draw',s.mode==='building'?say('Loading the building…'):s.mode==='floors'?say('Loading the floor…'):say('Loading apartment {0}…',s.n||1));
