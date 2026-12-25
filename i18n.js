@@ -1,6 +1,9 @@
 export const DICT={he:{
 "Motzkin 5 building model":"מודל הבניין במוצקין 5",
 "Loading the building…":"הבניין נטען…",
+"Loading the floor…":"הקומה נטענת…",
+"Loading apartment {0}…":"דירה {0} נטענת…",
+"Adding daylight…":"מוסיפים אור יום…",
 "Autumn":"סתיו",
 "21 December":"21 בדצמבר",
 "21 March":"21 במרץ",
@@ -110,6 +113,9 @@ export const DICT={he:{
 ru:{
 "Motzkin 5 building model":"Модель дома на Моцкин, 5",
 "Loading the building…":"Дом загружается…",
+"Loading the floor…":"Этаж загружается…",
+"Loading apartment {0}…":"Квартира {0} загружается…",
+"Adding daylight…":"Добавляем дневной свет…",
 "Autumn":"Осень",
 "21 December":"21 декабря",
 "21 March":"21 марта",

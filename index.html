@@ -63,13 +63,39 @@ select.btn{flex:1;min-width:0;padding:0 8px;max-width:100%}
 #sun{position:absolute;top:104px;inset-inline-end:0;padding:12px 14px;width:min(286px,calc(100vw - 24px))}#sun .btn{height:44px}#sun #play{width:100%;margin:8px 0}#seas{gap:5px}#sun .facts{font-size:13px}@media(max-width:699px){#sun.playing #seas,#sun.playing #sunrs{display:none}}
 #sun label{display:block;font-size:14px;font-weight:600}
 #sun input{width:100%;height:36px;margin:0;accent-color:var(--acc)}
-#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;color:var(--mute);pointer-events:none;padding:30px}
+/* loaders: only transform and opacity move, so they keep moving while the page is busy building */
+#load{position:fixed;inset:0;z-index:6;display:grid;place-content:center;justify-items:center;gap:22px;text-align:center;background:var(--bg);padding:30px}
+#load p{margin:0;font-size:20px;font-weight:650;max-width:22em}
+.flrs{display:flex;flex-direction:column-reverse;gap:6px;width:92px}
+.flrs i{height:14px;border-radius:3px;background:var(--acc);animation:flr 2s ease-in-out infinite both}
+.flrs i:nth-child(2){animation-delay:.15s}.flrs i:nth-child(3){animation-delay:.3s}.flrs i:nth-child(4){animation-delay:.45s}.flrs i:nth-child(5){animation-delay:.6s}.flrs i:nth-child(6){animation-delay:.75s;width:62%;align-self:center}
+@keyframes flr{0%{opacity:.14;transform:translateY(-10px)}25%,75%{opacity:1;transform:none}100%{opacity:.14;transform:none}}
+.bar{width:min(240px,64vw);height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar i{display:block;width:40%;height:100%;border-radius:4px;background:var(--acc);animation:bar 1.5s ease-in-out infinite alternate}
+@keyframes bar{from{transform:translateX(0)}to{transform:translateX(150%)}}
+[dir=rtl] .bar i{animation-name:barr}@keyframes barr{from{transform:translateX(0)}to{transform:translateX(-150%)}}
+#busy{position:fixed;inset:0;display:none;justify-items:center;pointer-events:none}
+#busy.draw{display:grid;z-index:5;align-content:center;background:rgba(20,30,35,.5);pointer-events:auto;animation:show .15s .1s both}
+#busy.sun{display:grid;align-content:start;padding-top:calc(max(12px,env(safe-area-inset-top)) + 108px)}
+#busy>div{display:flex;align-items:center;gap:14px;background:var(--panel);color:var(--ink);border-radius:16px;box-shadow:var(--shadow);padding:20px 24px;font-size:18px;font-weight:650;max-width:calc(100vw - 40px)}
+#busy.sun>div{padding:10px 16px;gap:10px;border-radius:24px;font-size:15px;background:var(--acc);color:var(--accink);animation:show .2s .25s both}
+@keyframes show{from{opacity:0}}
+.ring{flex:none;width:38px;height:38px;border-radius:50%;border:5px solid var(--line);border-top-color:var(--acc);animation:ring .9s linear infinite}
+.sun .ring{width:20px;height:20px;border-width:3px;border-color:currentColor;border-top-color:transparent}
+@keyframes ring{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.flrs i,.bar i,.ring{animation:calm 1.6s ease-in-out infinite alternate}.bar i{width:100%}@keyframes calm{from{opacity:.35}to{opacity:1}}}
 </style>
 </head>
 <body>
 <canvas id="c" tabindex="0" aria-label="3D model of the building. Drag to turn, pinch or scroll to zoom."></canvas>
 <div id="labels" aria-hidden="true"></div>
-<div id="load"><p>Loading the building…</p></div>
+<div id="load" role="status"><div class="flrs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><p>Loading the building…</p><div class="bar" aria-hidden="true"><i></i></div></div>
+<script>
+// the right language straight away: app.js and i18n.js can take seconds to arrive on a phone
+(function(){var l=null,d=document.documentElement;try{l=localStorage.getItem('lang')}catch(e){}if(!/^(en|he|ru)$/.test(l))l={he:'he',iw:'he',ru:'ru'}[(navigator.language||'').slice(0,2)]||'en';
+d.lang=l;d.dir=l==='he'?'rtl':'ltr';var p=document.querySelector('#load p');p.textContent={en:'Loading the building…',he:'הבניין נטען…',ru:'Дом загружается…'}[l];
+window.loadFailed=function(){document.getElementById('load').innerHTML='<p>'+{en:'The model data did not load. Reload the page to try again.',he:'נתוני הדגם לא נטענו. טענו את הדף מחדש כדי לנסות שוב.',ru:'Данные модели не загрузились. Обновите страницу, чтобы попробовать ещё раз.'}[l]+'</p>'}})();
+</script>
 <header id="top">
   <div id="head" class="card"><h1 data-t="Motzkin 5, Petah Tikva">Motzkin 5, Petah Tikva</h1><p id="sub" aria-live="polite">The new building, from the October 2026 plans</p></div>
   <div id="right"><button id="sunb" class="card ib" aria-expanded="false" data-t="Sunlight">Sunlight</button><select id="lang" class="card ib" aria-label="Language"></select>
@@ -79,6 +105,7 @@ select.btn{flex:1;min-width:0;padding:0 8px;max-width:100%}
 <div id="zoom"><button id="zin" class="card" aria-label="Zoom in">+</button><button id="zout" class="card" aria-label="Zoom out">−</button></div>
 <main id="dock" class="card"><div id="ctx"></div>
   <div id="tabs" role="group" aria-label="View"><button data-m="building" data-t="Building">Building</button><button data-m="floors" data-t="Floors">Floors</button><button data-m="apt" data-t="Apartment">Apartment</button><button data-m="walk" data-t="Walk inside">Walk inside</button></div></main>
+<div id="busy" role="status"><div hidden><span class="ring" aria-hidden="true"></span><span id="busyt"></span></div></div>
 <div id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sht"><div id="shc"></div></div>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js" onerror="loadFailed()"></script>
 </body></html>
