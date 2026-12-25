@@ -44,15 +44,15 @@ export function nav(A){const{st,M,lvl,APT,walk,say,el,btn,calm}=A;
  // ---------- links
  const query=new URLSearchParams(location.search);let linked='';
  const toast=t=>{const e=$('#toast');e.textContent=t;e.className='on';clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',2600)};
- function linkOf(){const a=APT[st.n],u=new URL(location.pathname,location.origin);u.searchParams.set('apt',a.n);if(st.mode==='walk')u.searchParams.set('view',st.view?'out':'walk');if(A.level()!==a.lv[0])u.searchParams.set('floor',A.level());return u.href}
- async function share(){const url=linkOf(),title=say('Motzkin 5, Petah Tikva')+', '+say('Apartment {0}',st.n);
+ function linkOf(){const a=APT[st.n],u=new URL(location.pathname,location.origin);if(st.place){u.searchParams.set('entrance',A.places[st.place].link);return u.href}u.searchParams.set('apt',a.n);if(st.mode==='walk')u.searchParams.set('view',st.view?'out':'walk');if(A.level()!==a.lv[0])u.searchParams.set('floor',A.level());return u.href}
+ async function share(){const url=linkOf(),title=say('Motzkin 5, Petah Tikva')+', '+(st.place?say(A.places[st.place].name):say('Apartment {0}',st.n)),what=say(st.place?'Link to this entrance':'Link to this apartment');
   if(navigator.share&&matchMedia('(pointer:coarse)').matches)try{return await navigator.share({title,url})}catch(e){if(e.name==='AbortError')return}
-  try{await navigator.clipboard.writeText(url);toast(say('Link copied'))}catch{const i=el('input',{className:'btn',value:url,readOnly:true,dir:'ltr','aria-label':say('Link to this apartment')});i.style.cssText='width:100%;font-weight:500';A.sheet(say('Link to this apartment'),i);i.focus();i.select()}}
+  try{await navigator.clipboard.writeText(url);toast(say('Link copied'))}catch{const i=el('input',{className:'btn',value:url,readOnly:true,dir:'ltr','aria-label':what});i.style.cssText='width:100%;font-weight:500';A.sheet(what,i);i.focus();i.select()}}
  const icon=d=>{const s=el('span',{ariaHidden:'true'});s.innerHTML=`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;return s};
- const shareB=()=>{const b=btn('',share,{l:say('Share a link to this apartment')});b.title=say('Share a link to this apartment');b.classList.add('ico');b.append(icon('<path d="M12 15V4M8 7.5L12 3.5l4 4M6 11H5v9h14v-9h-1"/>'));return b};
- function openLink(){const n=+query.get('apt');if(query.has('sources'))sources();if(!Number.isInteger(n)||!APT[n])return;st.n=n;const f=query.get('floor'),v=query.get('view');if(APT[n].lv.includes(f))st.lv=f;return v==='walk'||v==='out'?v:'apt'}
+ const shareB=()=>{const b=btn('',share,{l:say(st.place?'Share a link to this entrance':'Share a link to this apartment')});b.title=b.getAttribute('aria-label');b.classList.add('ico');b.append(icon('<path d="M12 15V4M8 7.5L12 3.5l4 4M6 11H5v9h14v-9h-1"/>'));return b};
+ function openLink(){const n=+query.get('apt');if(query.has('sources'))sources();{const e=Object.values(A.places).find(p=>p.link===query.get('entrance'));if(e)return e.id}if(!Number.isInteger(n)||!APT[n])return;st.n=n;const f=query.get('floor'),v=query.get('view');if(APT[n].lv.includes(f))st.lv=f;return v==='walk'||v==='out'?v:'apt'}
  // the address keeps its link only until something else is on screen, so a copied address never opens a different view
- const shown=()=>[st.n,st.mode,!!st.view,A.level()].join();function address(){if(linked&&shown()!==linked){linked='';history.replaceState(null,'',location.pathname)}}
+ const shown=()=>[st.place,st.n,st.mode,!!st.view,A.level()].join();function address(){if(linked&&shown()!==linked){linked='';history.replaceState(null,'',location.pathname)}}
  const opened=()=>{if(location.search)linked=shown()};
 
  // ---------- the drawings the model was made from
@@ -66,8 +66,8 @@ export function nav(A){const{st,M,lvl,APT,walk,say,el,btn,calm}=A;
  // ---------- the small map
  const map=$('#map'),NS='http://www.w3.org/2000/svg',S=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};let mk='',arrow=null,shapes=new Map,cur=null;
  const path=r=>r.reduce((s,v,i)=>s+(i%2?-v+' ':(i?'L':'M')+v+' '),'')+'Z';
- function drawMap(){const on=st.mode==='walk'&&!st.tour&&!st.view;map.hidden=!on;if(!on)return;const k=[st.n,A.level(),A.lang()].join();if(k===mk)return;mk=k;map.textContent='';shapes=new Map;cur=null;const R=A.rooms(),b=[Math.min(...R.map(r=>r.b[0])),Math.min(...R.map(r=>r.b[1])),Math.max(...R.map(r=>r.b[2])),Math.max(...R.map(r=>r.b[3]))],w=b[2]-b[0]+60,h=b[3]-b[1]+60;
-  const s=S('svg',{viewBox:`${b[0]-30} ${-b[3]-30} ${w} ${h}`});map.style.aspectRatio=w+'/'+h;const Z=plan(A.level());s.append(S('path',{d:path(Z.zones[APT[st.n].z])+Z.bal.filter(q=>q[0]===APT[st.n].z).map(q=>path(q[1])).join(''),class:'mw'}));
+ function drawMap(){const on=st.mode==='walk'&&!st.tour&&!st.view;map.hidden=!on;if(!on)return;const k=[st.place||st.n,A.level(),A.lang()].join();if(k===mk)return;mk=k;map.textContent='';shapes=new Map;cur=null;const R=A.rooms(),b=[Math.min(...R.map(r=>r.b[0])),Math.min(...R.map(r=>r.b[1])),Math.max(...R.map(r=>r.b[2])),Math.max(...R.map(r=>r.b[3]))],w=b[2]-b[0]+60,h=b[3]-b[1]+60;
+  const s=S('svg',{viewBox:`${b[0]-30} ${-b[3]-30} ${w} ${h}`});map.style.aspectRatio=w+'/'+h;const Z=plan(A.level());s.append(S('path',{d:st.place?R.map(r=>path(r.ring)).join(''):path(Z.zones[APT[st.n].z])+Z.bal.filter(q=>q[0]===APT[st.n].z).map(q=>path(q[1])).join(''),class:'mw'}));
   for(const r of R){const p=S('path',{d:path(r.ring),class:r.out?'mr mo':'mr'});p.append(S('title',{}));p.firstChild.textContent=say(A.rname(r));shapes.set(r,p);s.append(p)}
   arrow=S('g',{});arrow.append(S('path',{d:'M20 0L230-105A253 253 0 0 1 230 105Z',class:'mv'}),S('circle',{r:46,class:'mc'}),S('path',{d:'M34 0L-18-24L-8 0L-18 24Z',class:'mp'}));s.append(arrow);map.append(s)}
  map.onclick=e=>{const s=map.firstChild;if(!s)return;const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(s.getScreenCTM().inverse()),x=q.x,y=-q.y,off=r=>Math.hypot(Math.max(r.b[0]-x,0,x-r.b[2]),Math.max(r.b[1]-y,0,y-r.b[3])),R=A.rooms();A.goRoom(R.find(r=>pip(x,y,r.ring))||[...R].sort((a,b)=>off(a)-off(b))[0]);A.kick()};
@@ -87,13 +87,13 @@ export function nav(A){const{st,M,lvl,APT,walk,say,el,btn,calm}=A;
   requestAnimationFrame(()=>{const o=s.querySelector('[aria-pressed=true]');if(o){const p=o.getBoundingClientRect(),q=s.getBoundingClientRect();s.scrollLeft+=p.left+p.width/2-q.left-q.width/2}})}
 
  // ---------- arrival tour: the apartment's own street, lobby and elevator, then its hall, living room and balcony
- const BEDS=[[4060,120,4390,320],[4060,520,4390,710],[2700,-275,4350,-235]];
+ const BEDS=[[4004,-25,4414,341],[4209,341,4414,414],[3724,661,4390,779],[2700,-300,4414,-190],[-412,5,44,413],[-412,771,69,1103],[-412,682,-15,775]];
  const WAY={N:{street:'Motzkin Street',lv:'B1',from:[4830,430],lift:[2585,470],hall:[2580,470],air:[[8200,1500,2700],[5600,900,1500],[4830,430,-140]],look:[[2600,400,1500],[3500,525,-100]],near:x=>x>3720},
   S:{street:'Hayun Street',lv:'G',from:[-1250,430],lift:[1230,505],hall:[1230,505],air:[[-4600,-900,2900],[-2600,-100,1900],[-1250,430,144]],look:[[1200,400,1500],[500,525,170]],near:x=>x<225}};
- const ground=(lv,x)=>lv==='B1'?(x>4430?-300:x>3985?-284:-274):x<-412?-16:x<219?-13:x>2531?35:0;
+ const ground=(lv,x)=>lv==='B1'?(x>4430?-300:x>3985?-284:-274):x<-412?-16:x<-15?-16+(x+412)/397*14:x<219?-2:x>2531?35:0;
  let tour=null;
- function start(n){const z=APT[n].z,w=WAY[z==='N'?'N':'S'],target=APT[n].lv[0],P=M.plans[lvl[target].plan];const change={mode:'walk',n,lv:target,tour:true};
-  A.go(change,()=>{Object.assign(st,{mode:'walk',n,lv:target,sel:true,view:false,far:true});walk.z=walk.gz=0;walk.out=false;const R=A.rooms(),keep=r=>{A.goRoom(r);return{x:walk.x,y:walk.y,yaw:walk.yaw,pitch:walk.pitch,r}};const living=keep(R[0]),out=R.find(r=>r.out),end=out?outlooks(P,z).find(o=>o.r===out)||keep(out):null;
+ function start(n){const z=APT[n].z,w=WAY[z==='N'?'N':'S'],target=APT[n].lv[0],P=M.plans[lvl[target].plan];const change={mode:'walk',place:null,n,lv:target,tour:true};
+  A.go(change,()=>{Object.assign(st,{mode:'walk',place:null,n,lv:target,sel:true,view:false,far:true});walk.z=walk.gz=0;walk.out=false;const R=A.rooms(),keep=r=>{A.goRoom(r);return{x:walk.x,y:walk.y,yaw:walk.yaw,pitch:walk.pitch,r}};const living=keep(R[0]),out=R.find(r=>r.out),end=out?outlooks(P,z).find(o=>o.r===out)||keep(out):null;
    if(end)living.yaw=Math.atan2(end.y-living.y,end.x-living.x);living.pitch=-.06;
    // the look inside turns toward the longest open line across the room, then back to the way out
    let far=0;living.side=0;for(let i=-15;i<=15;i++){const a=living.yaw+i*.1;let d=0;while(d<1200&&pip(living.x+Math.cos(a)*d,living.y+Math.sin(a)*d,living.r.ring))d+=15;if(d>far+20){far=d;living.side=i*.1}}
