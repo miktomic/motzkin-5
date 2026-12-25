@@ -11,7 +11,7 @@ export const OUT={oFA:{value:blank()},oFL:{value:dark()},oCA:{value:blank()},oCL
 export async function loadOut(){await Promise.all([['fine','oFA','oFL'],['far','oCA','oCL']].map(async([k,A,L])=>{const im=await new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src=`gi/out-${k}.png`}),{n:[X,Y,Z],cols}=VOL[k],c=document.createElement('canvas'),w=c.width=im.width,h=c.height=im.height,g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);const d=g.getImageData(0,0,w,h).data,a=new Uint8Array(X*Y*Z*4),l=new Uint8Array(X*Y*Z);
   for(let y=0;y<Y;y++){const tx=y%cols*X,ty=(y/cols|0)*Z;for(let z=0;z<Z;z++)for(let x=0;x<X;x++){const i=((ty+z)*w+tx+x)*4,j=i+h/2*w*4,o=z*X*Y+y*X+x;a[o*4]=d[i];a[o*4+1]=d[i+1];a[o*4+2]=d[i+2];a[o*4+3]=d[j];l[o]=d[j+1]}}
   const t=(b,f)=>{const q=new T.Data3DTexture(b,X,Y,Z);q.format=f;q.minFilter=q.magFilter=T.LinearFilter;q.unpackAlignment=1;q.needsUpdate=true;return q};OUT[A].value=t(a,T.RGBAFormat);OUT[L].value=t(l,T.RedFormat)}));OUT.ready=true}
-const DECL=`varying vec3 vOP;uniform highp sampler3D oFA,oFL,oCA,oCL;uniform float oOn,oFine,oEve,oDay,oFr;uniform vec3 oF0,oFs,oC0,oCs;uniform float oFl[13];
+const DECL=`varying vec3 vOP;uniform highp sampler3D oFA,oFL,oCA,oCL;uniform float oOn,oFine,oEve,oDay,oFr;uniform vec3 oF0,oFs,oC0,oCs;uniform float oFl[14];
 float oHash(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 `;
 const LIGHT=`
@@ -37,11 +37,11 @@ const ROOM=`
 bool hall=vOP.y<0.||vOP.y<3.1&&vOP.x<1.5;
 if(oFr>1.5&&hall){diffuseColor.a=.22;}
 else if(oFr>.5){vec3 wg=normalize(inverseTransformDirection(nonPerturbedNormal,viewMatrix)),v=normalize(vOP-cameraPosition);if(abs(wg.y)<.5&&dot(v,wg)<0.){
- float fz=0.,id=0.;for(int i=0;i<13;i++)if(vOP.y>oFl[i]-.1){fz=oFl[i];id=float(i);}
+ float fz=0.,id=0.;for(int i=0;i<14;i++)if(vOP.y>oFl[i]-.1){fz=oFl[i];id=float(i);}
  vec3 tg=normalize(vec3(-wg.z,0.,wg.x));float W=3.7,D=4.6,H=2.66,sd=floor(dot(vOP,wg)/3.+.5),u=dot(vOP,tg)+sd*1.7,ci=floor(u/W);vec3 key=vec3(ci+40.,id*7.+3.,abs(sd)*3.+sd+60.);float h1=oHash(key),h2=oHash(key+17.),h3=oHash(key+31.);
  vec3 p=vec3(u-ci*W,vOP.y-fz,0.),r=vec3(dot(v,tg),v.y,-dot(v,wg));vec3 t=vec3(r.x>0.?(W-p.x)/r.x:-p.x/min(r.x,-1e-4),r.y>0.?(H-p.y)/r.y:-p.y/min(r.y,-1e-4),D/max(r.z,1e-4));float m=min(t.x,min(t.y,t.z));vec3 h=p+r*m;
  vec3 c=vec3(.80,.77,.72);if(m==t.y)c=r.y>0.?vec3(.86):vec3(.50,.37,.25);if(m==t.z){c*=.95;if(abs(h.x-W*(.3+.4*h2))<.62&&abs(h.y-1.35)<.42)c=mix(vec3(.35,.4,.42),vec3(.6,.4,.28),h3);if(h.y<.75&&h.x>.5&&h.x<W-.5)c=mix(vec3(.45,.43,.4),vec3(.3,.34,.32),h3);}
- c*=1.-.35*smoothstep(.35,0.,min(h.y,H-h.y));float day=exp(-h.z*.42)*.62+.05,lit=hall?1.:step(h1,.46)*smoothstep(.12+h2*.6,.32+h2*.6,oEve);
+ c*=.65+.35*smoothstep(0.,.35,min(h.y,H-h.y));float day=exp(-h.z*.42)*.62+.05,lit=hall?1.:step(h1,.46)*smoothstep(.12+h2*.6,.32+h2*.6,oEve);
  float cu=h2<.7?.16+h3*.22:.5,x=p.x/W+r.x*.12/max(r.z,.2)/W;if(!hall&&(x<cu||x>1.-cu)){float fo=.9+.1*sin(p.x*46.+r.x*4.);c=vec3(.86,.83,.77)*fo;day=.34;h.z=.4;}
  vec3 glow=vec3(1.,.66,.36)*(.55+.45*exp(-abs(h.z-1.8)*.5))*(.7+.5*h3);diffuseColor.rgb=vec3(0.);roomC=c*(day*oDay*.62+lit*glow*1.15*oEve+.012);}
  else roomC=vec3(.02);}
