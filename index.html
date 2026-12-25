@@ -19,7 +19,7 @@ button,select,input{font:inherit;color:inherit}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #top{position:fixed;top:0;left:0;right:0;padding:max(12px,env(safe-area-inset-top)) 12px 0;display:flex;justify-content:space-between;gap:10px;align-items:flex-start;pointer-events:none}
-#top>*{pointer-events:auto}
+#top>*{pointer-events:auto}#top>#left{pointer-events:none;display:flex;flex-direction:column;gap:8px;align-items:flex-start;min-width:0}#left>*{pointer-events:auto}
 .card{background:var(--panel);border-radius:14px;box-shadow:var(--shadow)}
 #head{padding:10px 14px;max-width:min(340px,calc(100vw - 150px))}
 h1{font-size:18px;line-height:1.2;margin:0;font-weight:650;letter-spacing:-.01em}
@@ -64,6 +64,14 @@ select.btn{flex:1;min-width:0;padding:0 8px;max-width:100%}
 #sun{position:absolute;top:104px;inset-inline-end:0;padding:12px 14px;width:min(286px,calc(100vw - 24px))}#sun .btn{height:44px}#sun #play{width:100%;margin:8px 0}#seas{gap:5px}#sun .facts{font-size:13px}@media(max-width:699px){#sun.playing #seas,#sun.playing #sunrs{display:none}}
 #sun label{display:block;font-size:14px;font-weight:600}
 #sun input{width:100%;height:36px;margin:0;accent-color:var(--acc)}
+#map{direction:ltr;width:min(188px,46vw);max-height:34vh;padding:5px;cursor:pointer;opacity:.94}#map svg{display:block;width:100%;height:100%}@media(max-width:699px){#top:has(#sun:not([hidden])) #map{visibility:hidden}}@media(max-height:480px){#map{width:150px}#top>#left{flex-direction:row}}
+.mw{fill:var(--ink);stroke:var(--ink);stroke-width:16;stroke-linejoin:round}.mr{fill:var(--panel)}.mr.mo{fill:var(--soft)}.mr.on{fill:color-mix(in srgb,var(--acc) 34%,var(--panel))}.mr:hover:not(.on){fill:var(--line)}.mv{fill:var(--acc);opacity:.3;pointer-events:none}.mc{fill:var(--acc);stroke:var(--panel);stroke-width:9;pointer-events:none}.mp{fill:var(--accink);pointer-events:none}
+.ico{flex:none;width:46px;padding:0;display:inline-grid;place-items:center}.ico span{display:grid}
+.cr{justify-content:space-between;flex-wrap:wrap;gap:0 12px}.cr>*{white-space:nowrap}.srcb{border:0;background:none;padding:0;min-height:32px;font-size:13px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-align:start}
+.src td:first-child{white-space:nowrap;font-weight:600;padding-inline-end:12px!important}
+.nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px;margin-top:12px}.nums .btn{padding:0}
+#toast{position:fixed;left:50%;bottom:calc(var(--dockh,200px) + 28px);transform:translate(-50%,8px);background:var(--ink);color:var(--panel);border-radius:22px;padding:11px 18px;font-weight:600;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:7}#toast.on{opacity:1;transform:translate(-50%,0)}
+#veil{position:fixed;inset:0;z-index:0;display:grid;place-content:center;background:#20292d;color:#fff;font-size:22px;font-weight:650;opacity:0;transition:opacity .5s;pointer-events:none}#veil.on{opacity:1}
 /* loaders: only transform and opacity move, so they keep moving while the page is busy building */
 #load{position:fixed;inset:0;z-index:6;display:grid;place-content:center;justify-items:center;gap:22px;text-align:center;background:var(--bg);padding:30px}
 #load p{margin:0;font-size:20px;font-weight:650;max-width:22em}
@@ -97,8 +105,9 @@ select.btn{flex:1;min-width:0;padding:0 8px;max-width:100%}
 d.lang=l;d.dir=l==='he'?'rtl':'ltr';var p=document.querySelector('#load p');p.textContent={en:'Loading the building…',he:'הבניין נטען…',ru:'Дом загружается…'}[l];
 window.loadFailed=function(){document.getElementById('load').innerHTML='<p>'+{en:'The model data did not load. Reload the page to try again.',he:'נתוני הדגם לא נטענו. טענו את הדף מחדש כדי לנסות שוב.',ru:'Данные модели не загрузились. Обновите страницу, чтобы попробовать ещё раз.'}[l]+'</p>'}})();
 </script>
+<div id="veil" aria-hidden="true"><span></span></div>
 <header id="top">
-  <div id="head" class="card"><h1 data-t="Motzkin 5, Petah Tikva">Motzkin 5, Petah Tikva</h1><p id="sub" aria-live="polite">The new building, from the October 2026 plans</p></div>
+  <div id="left"><div id="head" class="card"><h1 data-t="Motzkin 5, Petah Tikva">Motzkin 5, Petah Tikva</h1><p id="sub" aria-live="polite">The new building, from the October 2026 plans</p></div><div id="map" class="card" role="img" hidden></div></div>
   <div id="right"><button id="sunb" class="card ib" aria-expanded="false" data-t="Sunlight">Sunlight</button><select id="lang" class="card ib" aria-label="Language"></select>
     <div id="sun" class="card" hidden><label for="hr"><span data-t="Time">Time</span> <span id="hrv"></span></label><input id="hr" dir="ltr" type="range" min="5" max="20" step=".05" value="10" aria-describedby="sundir"><div class="row" id="seas"></div><button id="play" class="btn p" data-n="1">Play the day</button><p class="facts" id="sundir"></p><p class="facts" id="sunrs"></p></div></div>
 </header>
@@ -107,6 +116,7 @@ window.loadFailed=function(){document.getElementById('load').innerHTML='<p>'+{en
 <main id="dock" class="card"><div id="ctx"></div>
   <div id="tabs" role="group" aria-label="View"><button data-m="building" data-t="Building">Building</button><button data-m="floors" data-t="Floors">Floors</button><button data-m="apt" data-t="Apartment">Apartment</button><button data-m="walk" data-t="Walk inside">Walk inside</button></div></main>
 <div id="busy" role="status"><div hidden><span class="ring" aria-hidden="true"></span><span id="busyt"></span></div></div>
+<div id="toast" role="status"></div>
 <div id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sht"><div id="shc"></div></div>
 <script type="module" src="app.js" onerror="loadFailed()"></script>
 </body></html>

@@ -1,0 +1,31 @@
+{
+ "sets": [
+  {
+   "name": {"en": "Architectural drawing set", "he": "סט תוכניות אדריכליות", "ru": "Комплект архитектурных чертежей"},
+   "date": "2026-10-20",
+   "files": [
+    {"file": "URB-p-3.dwg", "use": {"en": "Basement 3", "he": "מרתף 3", "ru": "Подвал 3"}},
+    {"file": "URB-p-2.dwg", "use": {"en": "Basement 2", "he": "מרתף 2", "ru": "Подвал 2"}},
+    {"file": "URB-p-1.dwg", "use": {"en": "Basement 1 and the Motzkin St lobby", "he": "מרתף 1 ולובי רחוב מוצקין", "ru": "Подвал 1 и вестибюль с ул. Моцкин"}},
+    {"file": "URB-p0.dwg", "use": {"en": "Ground floor and the Hayun St lobby", "he": "קומת קרקע ולובי רחוב חיון", "ru": "Наземный этаж и вестибюль с ул. Хаюн"}},
+    {"file": "URB-p-tip.dwg", "use": {"en": "Floors 1 to 8", "he": "קומות 1 עד 8", "ru": "Этажи 1–8"}},
+    {"file": "URB-p8.dwg", "use": {"en": "Beams above the floor 8 balconies", "he": "הקורות מעל מרפסות קומה 8", "ru": "Балки над балконами 8 этажа"}},
+    {"file": "URB-p9.dwg", "use": {"en": "Floor 9", "he": "קומה 9", "ru": "Этаж 9"}},
+    {"file": "URB-p10.dwg", "use": {"en": "Floor 10", "he": "קומה 10", "ru": "Этаж 10"}},
+    {"file": "URB-p11.dwg", "use": {"en": "Roof", "he": "גג", "ru": "Крыша"}},
+    {"file": "URB-e.dwg", "use": {"en": "Building fronts: cladding and windows", "he": "חזיתות: חיפוי וחלונות", "ru": "Фасады: облицовка и окна"}}
+   ]
+  },
+  {
+   "name": {"en": "Floor plans in PDF, 1:100", "he": "תוכניות קומה בקובצי PDF, קנה מידה 1:100", "ru": "Планы этажей в PDF, 1:100"},
+   "date": "2026-12-07",
+   "files": [
+    {"file": "URB-p0.pdf", "use": {"en": "Parking garage page: ground floor", "he": "דף החניון: קומת קרקע", "ru": "Страница парковки: наземный этаж"}},
+    {"file": "URB-p-1.pdf", "use": {"en": "Parking garage page: basement 1", "he": "דף החניון: מרתף 1", "ru": "Страница парковки: подвал 1"}},
+    {"file": "URB-p-2.pdf", "use": {"en": "Parking garage page: basement 2", "he": "דף החניון: מרתף 2", "ru": "Страница парковки: подвал 2"}},
+    {"file": "URB-p-3.pdf", "use": {"en": "Parking garage page: basement 3", "he": "דף החניון: מרתף 3", "ru": "Страница парковки: подвал 3"}}
+   ]
+  }
+ ],
+ "around": {"en": "Streets and neighbouring buildings: open map data from OpenStreetMap and Overture Maps.", "he": "הרחובות והבניינים השכנים: נתוני מפה פתוחים של OpenStreetMap ו־Overture Maps.", "ru": "Улицы и соседние дома: открытые картографические данные OpenStreetMap и Overture Maps."}
+}
