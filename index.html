@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="description" content="Interactive 3D model of the planned building at Motzkin 5, Petah Tikva: floors, apartments, room sizes, walk-through and sunlight">
+<title>Motzkin 5 building model</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#dfe7ea;--panel:#fbfaf7;--ink:#20292d;--mute:#5a666b;--line:#d3d6d2;--acc:#b4491f;--accink:#fff;--soft:#efece5;--shadow:0 6px 24px rgba(24,36,42,.16)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1b2327;--panel:#232c30;--ink:#eef1ef;--mute:#a9b4b7;--line:#3b474c;--acc:#e88a5c;--accink:#1d1410;--soft:#2e393e;--shadow:0 6px 24px rgba(0,0,0,.4)}}
+:root[data-theme=dark]{--bg:#1b2327;--panel:#232c30;--ink:#eef1ef;--mute:#a9b4b7;--line:#3b474c;--acc:#e88a5c;--accink:#1d1410;--soft:#2e393e;--shadow:0 6px 24px rgba(0,0,0,.4)}
+*{box-sizing:border-box}
+canvas#c:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.4 "Avenir Next","Segoe UI",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#top{position:fixed;top:0;left:0;right:0;padding:max(12px,env(safe-area-inset-top)) 12px 0;display:flex;justify-content:space-between;gap:10px;align-items:flex-start;pointer-events:none}
+#top>*{pointer-events:auto}
+.card{background:var(--panel);border-radius:14px;box-shadow:var(--shadow)}
+#head{padding:10px 14px;max-width:min(340px,calc(100vw - 150px))}
+h1{font-size:18px;line-height:1.2;margin:0;font-weight:650;letter-spacing:-.01em}
+#sub{color:var(--mute);font-size:14px;margin:2px 0 0}
+.ib{height:44px;min-width:44px;padding:0 13px;border:0;font-size:14px;font-weight:600;white-space:nowrap}
+#right{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+#dock{position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));width:min(560px,calc(100vw - 20px));padding:10px}
+@media(min-width:900px){#dock{left:16px;transform:none;width:410px;bottom:16px}}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--soft);border-radius:10px;padding:3px}
+#tabs button{height:44px;border:0;background:none;border-radius:8px;font-weight:600;font-size:14px;color:var(--mute);padding:0}
+#tabs button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.16)}
+#ctx{padding:0 2px 10px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:nowrap}
+.row.w{flex-wrap:wrap}
+.btn{height:44px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:0 13px;font-size:14px;font-weight:600;white-space:nowrap}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.btn.p{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+select.btn{flex:1;min-width:0;padding:0 8px;max-width:100%}
+.facts{font-size:14px;color:var(--mute);margin:0}
+.facts b{color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums}
+.credit{font-size:13px;text-align:start;color:var(--mute);margin:0}.credit a{color:inherit}
+.scroll{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:2px}
+.scroll::-webkit-scrollbar{display:none}
+.scroll .btn{flex:none;min-width:44px;padding:0 11px}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;left:0;top:0;text-align:center;font-size:13px;line-height:1.2;font-weight:650;color:#20292d;background:rgba(255,255,255,.86);padding:3px 7px;border-radius:7px;white-space:nowrap;will-change:transform}
+.lb small{display:block;font-weight:500;font-size:13px;color:#4c585d;font-variant-numeric:tabular-nums}
+#joy{position:fixed;left:18px;bottom:calc(var(--dockh,200px) + 32px);width:112px;height:112px;border-radius:50%;background:rgba(251,250,247,.55);border:2px solid rgba(255,255,255,.8);touch-action:none}
+#nub{position:absolute;left:31px;top:31px;width:46px;height:46px;border-radius:50%;background:var(--ink);opacity:.8}
+#sheet{position:fixed;inset:0;background:rgba(15,22,26,.45);display:flex;align-items:flex-end;justify-content:center}
+#sheet>div{background:var(--panel);width:min(640px,100%);max-height:86vh;overflow:auto;border-radius:18px 18px 0 0;padding:20px 20px max(24px,env(safe-area-inset-bottom))}
+@media(min-width:700px){#sheet{align-items:center}#sheet>div{border-radius:18px}}
+#sheet h2{font-size:20px;margin:0 0 4px}#sheet h3{font-size:16px;margin:20px 0 6px}
+#sheet p,#sheet li{font-size:15px;line-height:1.5}#sheet ul{margin:0;padding-inline-start:20px}#sheet li{margin:5px 0}
+#sheet table{border-collapse:collapse;width:100%;font-size:14px}#sheet td,#sheet th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:start;font-variant-numeric:tabular-nums}#sheet th{font-weight:600;color:var(--mute)}
+.shx{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:-20px;background:var(--panel);padding:8px 0;margin-top:-8px}
+#zoom{position:fixed;right:12px;bottom:calc(var(--dockh,200px) + 26px);display:flex;flex-direction:column;gap:8px}#zoom button{width:48px;height:48px;font-size:24px;line-height:1;border:0;color:inherit;cursor:pointer;padding:0}@media(min-width:900px){#zoom{bottom:20px;right:20px}}
+#lang{padding:0 9px}
+#sun{z-index:1}
+#right{position:relative}
+#sun{position:absolute;top:104px;inset-inline-end:0;padding:12px 14px;width:min(286px,calc(100vw - 24px))}#sun .btn{height:44px}#sun #play{width:100%;margin:8px 0}#seas{gap:5px}#sun .facts{font-size:13px}@media(max-width:699px){#sun.playing #seas,#sun.playing #sunrs{display:none}}
+#sun label{display:block;font-size:14px;font-weight:600}
+#sun input{width:100%;height:36px;margin:0;accent-color:var(--acc)}
+#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;color:var(--mute);pointer-events:none;padding:30px}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="3D model of the building. Drag to turn, pinch or scroll to zoom."></canvas>
+<div id="labels" aria-hidden="true"></div>
+<div id="load"><p>Loading the building…</p></div>
+<header id="top">
+  <div id="head" class="card"><h1 data-t="Motzkin 5, Petah Tikva">Motzkin 5, Petah Tikva</h1><p id="sub" aria-live="polite">The new building, from the October 2026 plans</p></div>
+  <div id="right"><button id="sunb" class="card ib" aria-expanded="false" data-t="Sunlight">Sunlight</button><select id="lang" class="card ib" aria-label="Language"></select>
+    <div id="sun" class="card" hidden><label for="hr"><span data-t="Time">Time</span> <span id="hrv"></span></label><input id="hr" dir="ltr" type="range" min="5" max="20" step=".05" value="10" aria-describedby="sundir"><div class="row" id="seas"></div><button id="play" class="btn p" data-n="1">Play the day</button><p class="facts" id="sundir"></p><p class="facts" id="sunrs"></p></div></div>
+</header>
+<div id="joy" hidden aria-hidden="true"><div id="nub"></div></div>
+<div id="zoom"><button id="zin" class="card" aria-label="Zoom in">+</button><button id="zout" class="card" aria-label="Zoom out">−</button></div>
+<main id="dock" class="card"><div id="ctx"></div>
+  <div id="tabs" role="group" aria-label="View"><button data-m="building" data-t="Building">Building</button><button data-m="floors" data-t="Floors">Floors</button><button data-m="apt" data-t="Apartment">Apartment</button><button data-m="walk" data-t="Walk inside">Walk inside</button></div></main>
+<div id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sht"><div id="shc"></div></div>
+<script type="module" src="app.js"></script>
+</body></html>
