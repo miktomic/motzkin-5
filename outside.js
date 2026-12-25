@@ -34,7 +34,7 @@ const LIGHT=`
 `;
 // rooms behind the windows, worked out per pixel: a box with a floor, walls and sometimes curtains
 const ROOM=`
-bool hall=vOP.y<0.||vOP.y<3.1&&vOP.x<1.5;
+bool hall=vOP.y<0.||vOP.y<3.1&&vOP.x<2.6;
 if(oFr>1.5&&hall){diffuseColor.a=.22;}
 else if(oFr>.5){vec3 wg=normalize(inverseTransformDirection(nonPerturbedNormal,viewMatrix)),v=normalize(vOP-cameraPosition);if(abs(wg.y)<.5&&dot(v,wg)<0.){
  float fz=0.,id=0.;for(int i=0;i<14;i++)if(vOP.y>oFl[i]-.1){fz=oFl[i];id=float(i);}

@@ -20,8 +20,8 @@
    "name": {"en": "Floor plans in PDF, 1:100", "he": "תוכניות קומה בקובצי PDF, קנה מידה 1:100", "ru": "Планы этажей в PDF, 1:100"},
    "date": "2026-12-07",
    "files": [
-    {"file": "URB-p0.pdf", "use": {"en": "Parking garage page: ground floor", "he": "דף החניון: קומת קרקע", "ru": "Страница парковки: наземный этаж"}},
-    {"file": "URB-p-1.pdf", "use": {"en": "Parking garage page: basement 1", "he": "דף החניון: מרתף 1", "ru": "Страница парковки: подвал 1"}},
+    {"file": "URB-p0.pdf", "use": {"en": "Hayun St entrance; parking garage page: ground floor", "he": "הכניסה מרחוב חיון; דף החניון: קומת קרקע", "ru": "Вход с ул. Хаюн; страница парковки: наземный этаж"}},
+    {"file": "URB-p-1.pdf", "use": {"en": "Motzkin St entrance; parking garage page: basement 1", "he": "הכניסה מרחוב מוצקין; דף החניון: מרתף 1", "ru": "Вход с ул. Моцкин; страница парковки: подвал 1"}},
     {"file": "URB-p-2.pdf", "use": {"en": "Parking garage page: basement 2", "he": "דף החניון: מרתף 2", "ru": "Страница парковки: подвал 2"}},
     {"file": "URB-p-3.pdf", "use": {"en": "Parking garage page: basement 3", "he": "דף החניון: מרתף 3", "ru": "Страница парковки: подвал 3"}}
    ]
