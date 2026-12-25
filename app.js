@@ -266,9 +266,9 @@ const furnB=()=>btn(say('Furniture'),()=>go({furn:!st.furn},()=>{st.furn=!st.fur
 const cutB=()=>btn(say('Full walls'),()=>go({cut:!st.cut},()=>{st.cut=!st.cut;rebuild()}),{on:!st.cut,l:say('Show walls at full height')});
 const enter=p=>open('walk',{place:p});
 // stand in the lobby, facing the cupboards or the mailboxes
-const lookAt=([x,y,a])=>{goRoom(aptRooms()[0]);Object.assign(walk,{x,y,yaw:a,face:a,pitch:-.12});kick()};
-const mailB=()=>btn(say('Mailboxes'),()=>lookAt(PLACES[st.place].mail));
-const doorsB=()=>btn(say('Cupboards'),()=>{st.doors=!st.doors;const w={...walk};if(st.doors&&walk.room===aptRooms()[0]&&!walk.out){lookAt(PLACES[st.place].cups);return rebuild()}rebuild();Object.assign(walk,w);if(!free(walk.x,walk.y))goRoom(walk.room)},{on:st.doors,l:say('Open the cupboard doors')});
+const lookAt=([x,y,a])=>{goRoom(aptRooms()[0]);Object.assign(walk,{x,y,yaw:a,face:a,pitch:-.12,z:0,gz:0,out:false});lens();rebuild()};
+const mailB=()=>btn(say('Mailboxes'),()=>go({furn:true},()=>{st.furn=true;lookAt(PLACES[st.place].mail)}));
+const doorsB=()=>btn(say('Cupboards'),()=>{st.doors=!st.doors;const w={...walk};if(st.doors&&walk.room===aptRooms()[0]&&!walk.out)return lookAt(PLACES[st.place].cups);rebuild();Object.assign(walk,w);if(!free(walk.x,walk.y))goRoom(walk.room)},{on:st.doors,l:say('Open the cupboard doors')});
 const entranceB=p=>btn(say(PLACES[p].name),()=>enter(p),{l:say('Walk into: {0}',say(PLACES[p].name))});
 // the apartments of one floor, from the Motzkin Street side to the Hayun Street side
 function onFloor(id,f,on){const r=el('div',{className:'row',role:'group'});r.setAttribute('aria-label',say('Choose an apartment'));for(const[z,n]of Object.entries(lvl[id].apts)){const b=btn(say('Apt {0}',n),()=>f(n),{...(on===undefined?{}:{on:n===on}),l:say('Apartment {0}: {1}',n,say(side[z]))});b.style.flex='1';r.append(b)}return r}
@@ -288,7 +288,7 @@ function ui(){const X=$('#ctx'),F=document.activeElement,had=X.contains(F)?[F.ta
    if(!/^[BR]/.test(st.floor))X.append(onFloor(st.floor,n=>{st.sel=true;open('apt',{n,lv:st.floor})}),el('div',{className:'row'},furnB(),cutB()))}
  if((m==='apt'||m==='walk')&&!st.tour&&!st.view){X.append(el('div',{className:'row'},chooser(),furnB(),N.shareB()));
   if(m==='apt'){if(innerWidth>=700)X.append(facts());const r=el('div',{className:'scroll'},cutB(),btn(say('Room sizes'),sizes));X.append(r);if(a.lv.length>1)for(const i of a.lv)r.append(btn(say('Floor {0}',i),()=>go({lv:i},()=>{st.lv=i;rebuild();frame()}),{on:i===aptLv()}))}
-  else{const s=el('div',{className:'scroll'},st.place?doorsB():N.viewB());if(a.lv.length>1)for(const i of a.lv)if(i!==aptLv())s.append(btn(say(i==='10'?'Stairs up':'Stairs down'),()=>go({lv:i},()=>{st.lv=i;rebuild();goRoom(aptRooms()[0])}),{p:1}));const cnt={};for(const r of aptRooms()){const n=say(rname(r));cnt[n]=(cnt[n]||0)+1;s.append(btn(n+(cnt[n]>1?' '+cnt[n]:''),()=>goRoom(r)));if(st.place&&st.furn&&r===aptRooms()[0])s.append(mailB())}X.append(s);if(st.place)X.append(el('p',{className:'credit',textContent:say('The plans show the rooms, cupboards, bins and bicycles. The mailboxes, their position and the equipment are illustrative.')}))}}
+  else{const s=el('div',{className:'scroll'},st.place?doorsB():N.viewB());if(a.lv.length>1)for(const i of a.lv)if(i!==aptLv())s.append(btn(say(i==='10'?'Stairs up':'Stairs down'),()=>go({lv:i},()=>{st.lv=i;rebuild();goRoom(aptRooms()[0])}),{p:1}));const cnt={};for(const r of aptRooms()){const n=say(rname(r));cnt[n]=(cnt[n]||0)+1;s.append(btn(n+(cnt[n]>1?' '+cnt[n]:''),()=>goRoom(r)));if(st.place&&r===aptRooms()[0])s.append(mailB())}X.append(s);if(st.place)X.append(el('p',{className:'credit',textContent:say('The plans show the rooms, cupboards, bins and bicycles. The mailboxes, their position and the equipment are illustrative.')}))}}
  if(had){const c=[...X.querySelectorAll('button,select')],k=c.find(e=>e.tagName===had[0]&&had[1]&&(e.getAttribute('aria-label')||e.textContent)===had[1])||(X.dataset.m===m?c[Math.min(had[2],c.length-1)]:$('#tabs [aria-pressed=true]'));k?.focus({preventScroll:true})}X.dataset.m=m;
  document.documentElement.style.setProperty('--dockh',$('#dock').offsetHeight+'px')}
 let back=null;
