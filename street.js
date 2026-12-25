@@ -7,7 +7,7 @@ export const KNOWN=[
  {at:[1250,-1240],fl:7,k:'#e3d9c7',st:0,open:1,bands:{sides:'NS',k:'#a2563f'},ac:1},
  {at:[480,1990],fl:5,k:'#cdb893',st:0,open:1,slats:'E',bands:{sides:'S',k:'#c99b7f',part:.5},ac:1},
  {at:[6500,240],fl:6,k:'#e2dab9',st:0,open:1,round:'S',ac:1},
- {at:[7280,2220],fl:9,k:'#f3f1ec',st:2,split:['E','#76777a'],glass:'S'},
+ {at:[7280,2220],fl:8,k:'#f3f1ec',st:2,split:['E','#76777a'],glass:'S'},
  {at:[3060,5250],fl:3,k:'#d2bd98',st:0,hip:'#a98a70',ac:1},
  {at:[6840,5130],fl:3,k:'#d2bd98',st:0,hip:'#a98a70',ac:1},
  {at:[6760,-5000],fl:4,k:'#f1eee6',st:0,ac:1},

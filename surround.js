@@ -1,4 +1,5 @@
-// The streets and buildings around the lot. Shapes come from surround.json (made by surround.py from open map data).
+// The streets and buildings around the lot. Shapes come from surround.json (made from open map data).
+// Surveyed heights come from the city's planning map; `plan` holds the approved towers on Krol Street.
 import * as T from './three.module.min.js';
 import {known,side,cleared,HEDGES,dress} from './street.js';
 const C=.01;
@@ -46,8 +47,8 @@ const col=(h,j=.04)=>{const c=new T.Color(h),k=1+rr(-j,j);return[c.r*k,c.g*k,c.b
 const inside=(R,x,y)=>{let k=false;for(let i=0,j=R.length-1;i<R.length;j=i++){const[a,b]=R[i],[c,d]=R[j];if(b>y!==d>y&&x<(c-a)*(y-b)/(d-b)+a)k=!k}return k};
 function inset(R,d){const n=R.length;return R.map((p,i)=>{const a=R[(i+n-1)%n],b=R[(i+1)%n],u=[p[0]-a[0],p[1]-a[1]],v=[b[0]-p[0],b[1]-p[1]],lu=Math.hypot(...u),lv=Math.hypot(...v),n1=[-u[1]/lu,u[0]/lu],n2=[-v[1]/lv,v[0]/lv],k=1+n1[0]*n2[0]+n1[1]*n2[1],s=d/Math.max(.3,k);return[p[0]+(n1[0]+n2[0])*s,p[1]+(n1[1]+n2[1])*s]})}
 const TINT=['#dccfb8','#d2c2a6','#cfc6b6','#c4b59d','#ddd7ca','#bfb09b','#d5c9ba','#b5ab9c'],STONE=['#d3c4a6','#c4b393','#d6cbb4'],MODERN=['#e2dfd8','#cfccc5','#c4beb3'];
-function building(B,[fl,est,dist,flat]){const R=[];for(let i=0;i<flat.length;i+=2)R.push([flat[i],flat[i+1]]);const n=R.length;let cx=0,cy=0;for(const p of R){cx+=p[0]/n;cy+=p[1]/n}fl=known(cx,cy)?.fl??fl;
- const z0=groundZ(cx),fh=310,top=z0+fl*fh,rad=Math.min(99,Math.max(...R.map(p=>Math.hypot(p[0]-cx,p[1]-cy)))*C),K0=known(cx,cy),tw=fl>=14,st=K0?.st??(est===2?2:tw?3:fl>=6?(rnd()<.5?2:1):rnd()<.68?0:rnd()<.6?1:2);
+function building(B,[fl,est,dist,flat,ht]){const R=[];for(let i=0;i<flat.length;i+=2)R.push([flat[i],flat[i+1]]);const n=R.length;let cx=0,cy=0;for(const p of R){cx+=p[0]/n;cy+=p[1]/n}if(!ht)fl=known(cx,cy)?.fl??fl;
+ const z0=groundZ(cx),ph=fl<3&&(est||ht)?40:95,fh=ht?(ht-(known(cx,cy)?.hip?0:ph))/fl:310,top=z0+fl*fh,rad=Math.min(99,Math.max(...R.map(p=>Math.hypot(p[0]-cx,p[1]-cy)))*C),K0=known(cx,cy),tw=fl>=14,st=K0?.st??(est===2?2:tw?3:fl>=6?(rnd()<.5?2:1):rnd()<.68?0:rnd()<.6?1:2);
  const k=K0?col(K0.k,.01):est===2?col('#f3f1ec',0):col((st===0?TINT:st===1?STONE:MODERN)[Math.floor(rnd()*(st===0?8:3))]),w=[cx*C,-cy*C,(z0-10)*C,Math.floor((top*C+13)*10)+Math.min(.99,rad/100)];const use=m=>{const b=B[m];b.w=w;b.k=k;return b};
  const off=Math.floor(rnd()*4)/4,vo=Math.floor(rnd()*4)/4,near=dist<150;let long=0;const E=R.map((p,i)=>{const q=R[(i+1)%n],dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy);long=Math.max(long,l);return{p,q,l,s:[dx/l,dy/l],n:[dy/l,-dx/l]}});
  E.forEach(({p,q,l,s,n:nn},i)=>{const N3=[nn[0],nn[1],0],bays=Math.round(l/340),z1=z0+fh,P=(a,z)=>[p[0]+s[0]*a,p[1]+s[1]*a,z],plain=use('plain');plain.q(P(0,z0-60),P(l,z0-60),P(l,z0),P(0,z0),N3);
@@ -62,7 +63,7 @@ function building(B,[fl,est,dist,flat]){const R=[];for(let i=0;i<flat.length;i+=
  if(K0?.open){const b=use('plain'),V=R.map(p=>new T.Vector2(...p)),Q=inset(R,420);b.k=k.map(v=>v*.86);for(const f of T.ShapeUtils.triangulateShape(V,[]))for(const i of[f[0],f[2],f[1]])b.v(R[i][0],R[i][1],z0+fh,[0,0,-1],0,0);for(let i=0;i<n;i++){const a=Q[i],c=Q[(i+1)%n],e=E[i];if((c[0]-a[0])*e.s[0]+(c[1]-a[1])*e.s[1]>50)b.q([...a,z0-60],[...c,z0-60],[...c,z0+fh],[...a,z0+fh],[...e.n,0])}b.k=k}
  if(K0?.hip)return hip(use('plain'),R,E,top,K0.hip,k);
  // roof with a parapet
- const h=fl<3&&est?40:95,I=inset(R,22),pl=use('plain');for(let i=0;i<n;i++){const a=R[i],b=R[(i+1)%n],c=I[i],d=I[(i+1)%n],e=E[i],N3=[e.n[0],e.n[1],0];pl.q([...a,top],[...b,top],[...b,top+h],[...a,top+h],N3);pl.q([...d,top],[...c,top],[...c,top+h],[...d,top+h],N3.map(v=>-v));pl.q([...a,top+h],[...b,top+h],[...d,top+h],[...c,top+h],[0,0,1])}
+ const h=ph,I=inset(R,22),pl=use('plain');for(let i=0;i<n;i++){const a=R[i],b=R[(i+1)%n],c=I[i],d=I[(i+1)%n],e=E[i],N3=[e.n[0],e.n[1],0];pl.q([...a,top],[...b,top],[...b,top+h],[...a,top+h],N3);pl.q([...d,top],[...c,top],[...c,top+h],[...d,top+h],N3.map(v=>-v));pl.q([...a,top+h],[...b,top+h],[...d,top+h],[...c,top+h],[0,0,1])}
  pl.k=col(['#aeaaa1','#c0bdb6','#9f9b93'][Math.floor(rnd()*3)]);const V=R.map(p=>new T.Vector2(...p));for(const f of T.ShapeUtils.triangulateShape(V,[]))for(const i of f)pl.v(R[i][0],R[i][1],top+2,[0,0,1],0,0);pl.k=k;
  if(dist<200&&fl>1){const e=E.reduce((a,b)=>b.l>a.l?b:a),f=(x,y)=>inside(I,x,y);if([[-160,-260],[160,-260],[160,260],[-160,260]].every(([a,b])=>f(cx+e.n[0]*a+e.s[0]*b,cy+e.n[1]*a+e.s[1]*b)))pl.box([cx,cy],e.s,e.n,-240,240,-150,150,top,top+(tw?420:250));
   // solar water heaters, facing south as on most roofs here
@@ -70,6 +71,12 @@ function building(B,[fl,est,dist,flat]){const R=[];for(let i=0;i<flat.length;i+=
     mt.k=[.93,.94,.93];mt.box([X,Y],[0,1],[1,0],-62,62,20,66,top+100,top+146,true);mt.k=[.45,.46,.47];for(const a of[-50,46])mt.box([X,Y],[0,1],[1,0],a,a+4,40,44,top,top+100);
     mt.k=[.10,.13,.20];const A=[X-105,Y,top+30],D=[X+18,Y,top+112];mt.q([A[0],Y+48,A[2]],[A[0],Y-48,A[2]],[D[0],Y-48,D[2]],[D[0],Y+48,D[2]],[-.55,0,.83]);mt.q([D[0],Y+48,D[2]],[D[0],Y-48,D[2]],[A[0],Y-48,A[2]],[A[0],Y+48,A[2]],[.55,0,-.83])}
   mt.k=k}}
+// approved but not built: plain light blue shapes with a line at every floor
+export const PLANNED='#9fc0d8';
+function planned(bag,parts,z0){for(const[flat,b0,b1,n]of parts){const R=[];for(let i=0;i<flat.length;i+=2)R.push([flat[i],flat[i+1]]);const m=R.length;let cx=0,cy=0;for(const p of R){cx+=p[0]/m;cy+=p[1]/m}
+  const lo=b0?z0+b0:z0-60,top=z0+b1,rad=Math.min(99,Math.max(...R.map(p=>Math.hypot(p[0]-cx,p[1]-cy)))*C),k=col(PLANNED,0),line=k.map(v=>v*.62),step=(b1-b0)/n;bag.w=[cx*C,-cy*C,(z0-10)*C,Math.floor((top*C+13)*10)+Math.min(.99,rad/100)];
+  R.forEach((p,i)=>{const q=R[(i+1)%m],l=Math.hypot(q[0]-p[0],q[1]-p[1]),s=[(q[0]-p[0])/l,(q[1]-p[1])/l],nn=[s[1],-s[0]],P=(a,z)=>[p[0]+s[0]*a,p[1]+s[1]*a,z];bag.k=k;bag.q(P(0,lo),P(l,lo),P(l,top),P(0,top),[...nn,0]);bag.k=line;for(let f=1;f<=n;f++){const z=z0+b0+f*step;bag.box(p,s,nn,0,l,0,6,z-22,z,true)}});
+  bag.k=k;const V=R.map(p=>new T.Vector2(...p));for(const f of T.ShapeUtils.triangulateShape(V,[]))for(const i of f)bag.v(R[i][0],R[i][1],top,[0,0,1],0,0)}}
 // balconies and shutters of the buildings known from photographs
 function features(b,gl,K,{p,l,s,nn,bays,z0,fh,fl,k,top}){const sd_=side(nn),bar=[.27,.27,.27],slab=(a0,a1,dp,z,c)=>{b.k=c;b.box(p,s,nn,a0,a1,0,dp,z-14,z+4,true)};
  if(K.bands?.sides.includes(sd_)&&l>700){const w=l*(K.bands.part??.72),a0=K.bands.part?30:(l-w)/2,a1=a0+w,dp=115,br=new T.Color(K.bands.k),B=[br.r,br.g,br.b];for(let f=1;f<fl;f++){const z=z0+f*fh;slab(a0,a1,dp,z,k);b.k=B;b.box(p,s,nn,a0,a1,dp-10,dp,z-10,z+42);b.box(p,s,nn,a0,a0+10,0,dp,z-10,z+42);b.box(p,s,nn,a1-10,a1,0,dp,z-10,z+42);b.k=bar;b.box(p,s,nn,a0,a1,dp-6,dp-3,z+96,z+100);for(let a=a0;a<a1;a+=22)b.box(p,s,nn,a,a+2,dp-6,dp-4,z+42,z+97);
@@ -94,7 +101,7 @@ function hip(b,R,E,z,tile,k){const e=E.reduce((a,c)=>c.l>a.l?c:a),o=e.p,A=[1e9,-
 export function surround(D,{MAT,std,Shapes,Buf,prism}){const G=new T.Group,detail=new T.Group;G.add(detail);
  const flat=(m,[v,ix])=>{const g=new T.BufferGeometry(),p=[],u=[],n=[];for(let i=0;i<v.length;i+=3){p.push(v[i]*C,v[i+2]*C,-v[i+1]*C);u.push(v[i]*C,v[i+1]*C);n.push(0,1,0)}g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setIndex(ix);const k=new T.Mesh(g,m);k.receiveShadow=true;G.add(k);return k};
  flat(MAT.road,D.road);flat(MAT.pave,D.pave);flat(MAT.conc,D.yard);flat(MAT.grass,D.grass);flat(MAT.grass,D.far);
- const B=Object.fromEntries(['plain','ground','rail','f0','f1','f2','f3'].map(k=>[k,new Bag]));for(const b of D.b)building(B,b);
+ const B=Object.fromEntries(['plain','ground','rail','f0','f1','f2','f3'].map(k=>[k,new Bag]));for(const b of D.b)building(B,b);for(const t of D.plan||[])planned(B.plain,t.parts,groundZ(t.parts[0][0][0]));
  const lit=[];const mk=(o={})=>{const m=sinks(new T.MeshStandardMaterial({vertexColors:true,roughness:.92,...o}));m.shadowSide=T.DoubleSide;return m};
  const mats={plain:mk(),rail:mk({roughness:.12,color:'#a9c2c8',transparent:true,opacity:.45,depthWrite:false})};{const g=groundTex();lit.push(mats.ground=mk({map:g.map,emissiveMap:g.emissiveMap,emissive:'#fff',emissiveIntensity:0}))}
  for(let i=0;i<4;i++)lit.push(mats['f'+i]=mk({...facade(i),roughness:1,emissive:'#fff',emissiveIntensity:0}));
