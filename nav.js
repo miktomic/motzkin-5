@@ -42,7 +42,7 @@ class Track{constructor(p){this.p=p;this.s=[0];for(let i=1;i<p.length;i++)this.s
 
 export function nav(A){const{st,M,lvl,APT,walk,say,el,btn,calm}=A;
  // ---------- links
- const query=new URLSearchParams(location.search);let linked=0;
+ const query=new URLSearchParams(location.search);let linked='';
  const toast=t=>{const e=$('#toast');e.textContent=t;e.className='on';clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',2600)};
  function linkOf(){const a=APT[st.n],u=new URL(location.pathname,location.origin);u.searchParams.set('apt',a.n);if(st.mode==='walk')u.searchParams.set('view',st.view?'out':'walk');if(A.level()!==a.lv[0])u.searchParams.set('floor',A.level());return u.href}
  async function share(){const url=linkOf(),title=say('Motzkin 5, Petah Tikva')+', '+say('Apartment {0}',st.n);
@@ -50,9 +50,10 @@ export function nav(A){const{st,M,lvl,APT,walk,say,el,btn,calm}=A;
   try{await navigator.clipboard.writeText(url);toast(say('Link copied'))}catch{const i=el('input',{className:'btn',value:url,readOnly:true,dir:'ltr','aria-label':say('Link to this apartment')});i.style.cssText='width:100%;font-weight:500';A.sheet(say('Link to this apartment'),i);i.focus();i.select()}}
  const icon=d=>{const s=el('span',{ariaHidden:'true'});s.innerHTML=`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;return s};
  const shareB=()=>{const b=btn('',share,{l:say('Share a link to this apartment')});b.title=say('Share a link to this apartment');b.classList.add('ico');b.append(icon('<path d="M12 15V4M8 7.5L12 3.5l4 4M6 11H5v9h14v-9h-1"/>'));return b};
- function openLink(){const n=+query.get('apt');if(query.has('sources'))sources();if(!Number.isInteger(n)||!APT[n])return;st.n=linked=n;const f=query.get('floor'),v=query.get('view');if(APT[n].lv.includes(f))st.lv=f;return v==='walk'||v==='out'?v:'apt'}
- // the address keeps the apartment only while it is the one on screen, so a copied address never carries a stale one
- function address(){if(location.search&&(!linked||st.n!==linked||st.mode==='building'||st.mode==='floors')&&!query.has('sources')){linked=0;history.replaceState(null,'',location.pathname)}}
+ function openLink(){const n=+query.get('apt');if(query.has('sources'))sources();if(!Number.isInteger(n)||!APT[n])return;st.n=n;const f=query.get('floor'),v=query.get('view');if(APT[n].lv.includes(f))st.lv=f;return v==='walk'||v==='out'?v:'apt'}
+ // the address keeps its link only until something else is on screen, so a copied address never opens a different view
+ const shown=()=>[st.n,st.mode,!!st.view,A.level()].join();function address(){if(linked&&shown()!==linked){linked='';history.replaceState(null,'',location.pathname)}}
+ const opened=()=>{if(location.search)linked=shown()};
 
  // ---------- the drawings the model was made from
  let SRC=null;const day=(d,month='long')=>new Intl.DateTimeFormat(A.lang(),{day:'numeric',month,year:'numeric',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));
@@ -76,7 +77,7 @@ export function nav(A){const{st,M,lvl,APT,walk,say,el,btn,calm}=A;
  let rise=0,cmp=null;
  const plan=id=>M.plans[lvl[id].plan],spotsNow=()=>outlooks(plan(A.level()),APT[st.n].z);
  const stand=(o,yaw=0,pitch=-.06)=>Object.assign(walk,{x:o.x,y:o.y,yaw:o.yaw+yaw,face:o.yaw+yaw,pitch,to:null,room:o.r});
- function viewOn(here=true){const L=spotsNow(),o=here&&L.find(o=>o.r===walk.room)||L[0];if(!o)return;st.view=true;cmp=o;walk.z=walk.gz=0;stand(o);A.rebuild();A.size()}
+ function viewOn(here=true){const L=spotsNow(),o=here&&L.find(o=>o.r===walk.room)||L[0];if(!o)return;st.view=true;cmp=o;walk.z=walk.gz=0;walk.out=false;stand(o);A.rebuild();A.size()}
  function viewOff(){st.view=false;rise=0;A.rebuild();A.size()}
  const floorsHere=()=>{const z=APT[st.n].z,o=[];for(const l of M.levels)if(l.apts[z])o.push([l.id,l.apts[z]]);return o};
  function toFloor(id,n){const was=cmp,off=turn(walk.yaw-was.yaw),y0=A.eye(),pitch=walk.pitch;A.go({n,lv:id},()=>{st.n=n;st.lv=id;const L=spotsNow();cmp=[...L].sort((a,b)=>score(a)-score(b))[0];function score(o){return Math.hypot(o.x-was.x,o.y-was.y)+(Math.abs(turn(o.yaw-was.yaw))>.5?5e3:0)+(o.r.out===was.r.out?0:300)}stand(cmp,off,pitch);A.rebuild();rise=calm||!was.r.out||!cmp.r.out?0:y0-A.eye();A.kick()})}
@@ -129,7 +130,7 @@ export function nav(A){const{st,M,lvl,APT,walk,say,el,btn,calm}=A;
  function look(dx,dy){if(!tour)return false;tour.dx+=dx*.0045;tour.dy=cl(tour.dy+dy*.0045,-1,1);tour.moved=true;if(tour.run&&Math.abs(dx)+Math.abs(dy)>0){tour.run=false;A.ui()}A.kick();return true}
  addEventListener('keydown',e=>{if(e.key==='Escape'&&tour&&$('#sheet').hidden)stop()});
 
- return{shareB,sourcesB,tourB,openLink,address,sources,drawMap,moveMap,viewOn,viewUI,tourUI,look,tick,start,stop,clear,finish,
+ return{opened,shareB,sourcesB,tourB,openLink,address,sources,drawMap,moveMap,viewOn,viewUI,tourUI,look,tick,start,stop,clear,finish,
   viewB:()=>btn(say('View by floor'),()=>viewOn()),
   eyeOff(dt){if(!rise)return 0;rise*=Math.exp(-dt*3.4);if(Math.abs(rise)<.004)rise=0;return rise},rise:()=>rise,tourEye:()=>tour?tour.eye:null,envRoom:()=>tour?.room,
-  leave(){if(tour)clear();st.view=false;rise=0},relabel(){mk='';for(const b of document.querySelectorAll('.srcb'))b.textContent=srcLabel()}}}
+  leave(){if(tour)clear();st.view=false;rise=0},relabel(){mk='';if(tour?.seg[tour.i].k==='lift')$('#veil').firstChild.textContent=say('Elevator to {0}',lname(tour.target));for(const b of document.querySelectorAll('.srcb'))b.textContent=srcLabel()}}}
