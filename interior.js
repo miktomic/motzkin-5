@@ -38,7 +38,7 @@ export function surfaces(MAT,std){
  S('san','#fbfbf9',.12,{});S('white','#f2f1ee',.3,{});S('steel','#c4c6c7',.42,{metalness:.9,...brush},.15);S('chrome','#e2e4e6',.14,{metalness:1});S('black','#1d1f21',.38,{metalness:.4});S('screen','#07090b',.09,{metalness:.2});S('dark','#25282b',.45,{metalness:.35});
  {const fol=maps(256,256,[2.2,2.2],(u,v)=>{const n=fbm(u*26,v*26,26,26,3),m=fbm(u*5,v*5,5,5,3),c=cl((n-.32)*2.4)*.62+.3+m*.22;return[255*c,255*c,235*c,n]});S('leaf','#8fb26b',1,fol,4);S('leaf2','#a6c27c',1,fol,4);const gr=maps(512,512,[14,14],(u,v)=>{const c=.8+fbm(u*9,v*9,9,9,5)*.36;return[255*c,255*c,250*c,.5]});S('grass','#94a873',1,{map:gr.map})}
  for(const[k,o]of[['oakD','oak'],['sanD','san'],['steelD','steel'],['screenD','screen']]){MAT[k]=MAT[o].clone();MAT[k].side=T.DoubleSide}S('sinkD','#8d9194',.3,{metalness:.9});S('groove','#c9c4ba',.7,{});S('shade','#f7eedd',.9,{side:T.DoubleSide,emissive:new T.Color('#ffdca8')});
- S('mirror','#eef2f3',.03,{metalness:1});S('glow','#fff6e8',.6,{emissive:new T.Color('#ffe6bf')});S('leaf3','#4f7040',.6,{side:T.DoubleSide});S('leaf4','#6d8c50',.6,{side:T.DoubleSide});S('soil','#4a3b2e',1,{});S('ceram','#d9cdbb',.5,{});S('ceram2','#6f7f86',.4,{});S('paperA','#e8e0d0',.9,{});S('paperB','#c77d4f',.9,{});S('paperC','#3f5660',.9,{});S('frame','#2e3235',.42,{metalness:.5});S('entry','#ffffff',.5,ven([116,80,56],4,1),.6)}
+ S('mirror','#eef2f3',.03,{metalness:1});S('glow','#fff6e8',.6,{emissive:new T.Color('#ffe6bf')});S('dry','#9a8566',.95,{side:T.DoubleSide});S('leaf3','#4f7040',.6,{side:T.DoubleSide});S('leaf4','#6d8c50',.6,{side:T.DoubleSide});S('soil','#4a3b2e',1,{});S('ceram','#d9cdbb',.5,{});S('ceram2','#6f7f86',.4,{});S('paperA','#e8e0d0',.9,{});S('paperB','#c77d4f',.9,{});S('paperC','#3f5660',.9,{});S('frame','#2e3235',.42,{metalness:.5});S('entry','#ffffff',.5,ven([116,80,56],4,1),.6)}
 // ---------- shape builder
 export class Shapes{
  constructor(Buf,prism){this.b={};this.B=Buf;this.prism=prism}
@@ -186,16 +186,16 @@ export function useGI(q,ffl,up){GI.a.value=q.a;GI.b.value=q.b;GI.ao.value=q.ao;G
 export function patch(m){m.onBeforeCompile=s=>{Object.assign(s.uniforms,{gOn:GI.on,gA:GI.a,gB:GI.b,gAO:GI.ao,gO:GI.o,gS:GI.s,gK:GI.k});
  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGP;').replace('#include <project_vertex>','#include <project_vertex>\nvGP=(modelMatrix*vec4(transformed,1.)).xyz;');
  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-varying vec3 vGP;uniform float gOn;uniform highp sampler3D gA,gB;uniform sampler2D gAO;uniform vec4 gO,gK;uniform vec3 gS;`).replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
+varying vec3 vGP;uniform float gOn;uniform highp sampler3D gA,gB;uniform sampler2D gAO;uniform vec4 gO,gK;uniform vec3 gS;float giK;`).replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
 #if defined(RE_IndirectDiffuse)
-iblIrradiance=vec3(0.);
+iblIrradiance=vec3(0.);giK=0.;
 if(gOn>.5){vec3 gp=vec3(vGP.x,-vGP.z,vGP.y-gO.x),wn=inverseTransformDirection(normal,viewMatrix),pn=vec3(wn.x,-wn.z,wn.y),wg=inverseTransformDirection(nonPerturbedNormal,viewMatrix),pg=vec3(wg.x,-wg.z,wg.y);
 vec3 q=((gp+pg*.115-vec3(${ORG.join(',')}))/${cell}+.5)/gS,e=min(q,1.-q)*gS;float k=smoothstep(-.4,.6,min(e.x,min(e.y,e.z+.9)));
 if(k>0.){vec4 a=texture(gA,q),b=texture(gB,q);a*=a*1.3;vec3 d=b.xyz*2.-1.;float dz=b.w*2.-1.;
  vec3 sk=a.rgb*max(1.+2.*dot(d,pn),.12);float lp=a.a*max(1.+2.*dz*pn.z,.4);
  float fl=gp.z;if(gO.y>.5&&gp.x>25.31)fl-=.35;if(pg.z>.9&&abs(fl)<.03){float ao=texture2D(gAO,vec2((gp.x+2.2)/44.1,(gp.y+.075)/8.01)).r;ao*=ao;sk*=ao;lp*=ao;}
  vec3 E=sk*gK.x+vec3(1.,.80,.58)*lp*gK.y;float l=max(dot(E,vec3(.3,.59,.11)),1e-5);E=mix(vec3(l),E,.6)*pow(l,gK.w-1.);
- irradiance=mix(irradiance,E*gK.z+irradiance*gO.z,k);
+ irradiance=mix(irradiance,E*gK.z+irradiance*gO.z,k);giK=k;
  #ifdef USE_ENVMAP
  if(gO.w>0.)radiance*=mix(1.,clamp(l*gK.z*gO.w,.0,1.6),k);
  #endif
