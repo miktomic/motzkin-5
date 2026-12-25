@@ -1,5 +1,8 @@
 export const DICT={he:{
 "Planned: {0} floors":"מתוכנן: {0} קומות",
+"Planned towers":"מגדלים מתוכננים",
+"Light blue towers are approved but not built.":"המגדלים בתכלת אושרו אך טרם נבנו.",
+"Show the towers planned at the end of Motzkin Street":"הצגת המגדלים המתוכננים בקצה רחוב מוצקין",
 "up to {0} m":"עד {0} מ׳",
 "Motzkin 7, size approximate":"מוצקין 7, מידות משוערות",
 "Petah Tikva Municipality":"עיריית פתח תקווה",
@@ -142,6 +145,9 @@ export const DICT={he:{
 },
 ru:{
 "Planned: {0} floors":"План: {0} этажей",
+"Planned towers":"Будущие башни",
+"Light blue towers are approved but not built.":"Голубые башни утверждены, но ещё не построены.",
+"Show the towers planned at the end of Motzkin Street":"Показать башни, которые построят в конце улицы Моцкин",
 "up to {0} m":"до {0} м",
 "Motzkin 7, size approximate":"Моцкин 7, размеры примерные",
 "Petah Tikva Municipality":"Мэрия Петах-Тиквы",
