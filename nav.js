@@ -94,8 +94,8 @@ export function nav(A){const{st,M,lvl,APT,walk,say,el,btn,calm}=A;
  function start(n){const z=APT[n].z,w=WAY[z==='N'?'N':'S'],target=APT[n].lv[0],P=M.plans[lvl[target].plan];const change={mode:'walk',n,lv:target,tour:true};
   A.go(change,()=>{Object.assign(st,{mode:'walk',n,lv:target,sel:true,view:false,far:true});walk.z=walk.gz=0;walk.out=false;const R=A.rooms(),keep=r=>{A.goRoom(r);return{x:walk.x,y:walk.y,yaw:walk.yaw,pitch:walk.pitch,r}};const living=keep(R[0]),out=R.find(r=>r.out),end=out?outlooks(P,z).find(o=>o.r===out)||keep(out):null;
    if(end)living.yaw=Math.atan2(end.y-living.y,end.x-living.x);living.pitch=-.06;
-   // from beside the window, look into the room; otherwise toward the balcony. The look sweeps to the open side of the room
-   const c=living.r.b,mid=Math.atan2((c[1]+c[3])/2-living.y,(c[0]+c[2])/2-living.x);if(end&&Math.hypot(end.x-living.x,end.y-living.y)<420)living.yaw=mid;living.side=Math.sign(turn(mid-living.yaw))||1;
+   // the look inside turns toward the longest open line across the room, then back to the way out
+   let far=0;living.side=0;for(let i=-15;i<=15;i++){const a=living.yaw+i*.1;let d=0;while(d<1200&&pip(living.x+Math.cos(a)*d,living.y+Math.sin(a)*d,living.r.ring))d+=15;if(d>far+20){far=d;living.side=i*.1}}
    const direct=w.lv===target,seg=[{k:'air',t:7}],line=(P,a,b,x)=>route(P,a,b,x)||[a,b],add=(lv,P,a,b,v,x)=>{const T=new Track(line(P,a,b,x));seg.push({k:'way',lv,T,t:T.L/v+1})};
    if(direct)add(w.lv,P,w.from,[living.x,living.y],170,BEDS);else{add(w.lv,M.plans[lvl[w.lv].plan],w.from,w.lift,230,BEDS);seg.push({k:'lift',t:2.6});add(target,P,w.hall,[living.x,living.y],150)}
    seg.push({k:'look',t:4,a:living});if(end){add(target,P,[living.x,living.y],[end.x,end.y],130);seg.push({k:'rest',t:3.5,a:end})}
@@ -106,7 +106,7 @@ export function nav(A){const{st,M,lvl,APT,walk,say,el,btn,calm}=A;
   if(s.k==='air'){const k=ease(u,2),b=(p,i)=>(1-k)**2*p[0][i]+2*k*(1-k)*p[1][i]+k*k*p[2][i],a=q.w.air,l=q.w.look,j=smooth(cl(k*1.15)),t=[0,1,2].map(i=>mix(l[0][i],l[1][i],j));x=b(a,0);y=b(a,1);z=b(a,2);yaw=Math.atan2(t[1]-y,t[0]-x);pitch=Math.atan2(t[2]-z,Math.hypot(t[0]-x,t[1]-y));q.yaw=yaw;q.pitch=pitch;q.z=z}
   else if(s.k==='way'){const d=s.T.L*(calm?cl((Math.floor(u*3)+.5)/3):u<.12?u*u/.24/.88:u>.88?1-(1-u)**2/.24/.88:(u-.06)/.88),[a,b]=s.T.at(d),f=s.T.at(d+190),g=s.lv==='G'||s.lv==='B1'?ground(s.lv,a)+lvl[s.lv].ffl*(s.lv==='B1'?0:1):lvl[s.lv].ffl;x=a;y=b;const n=q.seg[q.i+1];yaw=Math.hypot(f[0]-a,f[1]-b)>25?Math.atan2(f[1]-b,f[0]-a):q.yaw??0;if(n?.a&&s.T.L-d<230)yaw+=turn(n.a.yaw-yaw)*smooth(1-(s.T.L-d)/230);const e=g+160;q.z=q.z===null||calm?e:q.z+(e-q.z)*(1-Math.exp(-dt*5));z=q.z}
   else if(s.k==='lift'){const h=q.at||[...q.w.lift,lvl[q.w.lv].ffl+160,q.yaw];[x,y,z]=h;yaw=h[3];q.at=h}
-  else{x=s.a.x;y=s.a.y;z=lvl[q.target].ffl+(lvl[q.target].id==='G'&&x>2531?35:0)+160;yaw=s.a.yaw+(calm?0:s.k==='look'?s.a.side*Math.sin(u*Math.PI)*.8:Math.sin(u*Math.PI*2)*.34);pitch=mix(q.pitch,s.a.pitch??-.06,.1)}
+  else{x=s.a.x;y=s.a.y;z=lvl[q.target].ffl+(lvl[q.target].id==='G'&&x>2531?35:0)+160;yaw=s.a.yaw+(calm?0:s.k==='look'?s.a.side*Math.sin(u*Math.PI):Math.sin(u*Math.PI*2)*.34);pitch=mix(q.pitch,s.a.pitch??-.06,.1)}
   if(q.yaw===null||calm||s.k==='air')q.yaw=yaw;else q.yaw+=turn(yaw-q.yaw)*(1-Math.exp(-dt*3.2));q.pitch+=(pitch-q.pitch)*(calm?1:1-Math.exp(-dt*3));
   if(q.run){q.dx*=Math.exp(-dt*3);q.dy*=Math.exp(-dt*3)}
   Object.assign(walk,{x,y,yaw:q.yaw+q.dx,pitch:cl(q.pitch+q.dy,-1.1,1.1),to:null});q.eye=z;
