@@ -183,11 +183,11 @@ function rebuild(){
  if(m!=='building'){const l=lvl[m==='floors'?st.floor:aptLv()];const pl=m==='walk'&&st.place;if(pl||M.plans[l.plan].rooms.length){const tk=giTk={};giWait=true;loadGI(pl?PLACES[pl].gi:l.plan,pl||st.furn?1:0,q=>{if(tk!==giTk)return;giWait=false;kick();if(!q.a||st.far&&!pl)return;useGI(q,l.ffl,!pl&&l.plan==='p0');envKey='';light()})}}
  light();labels();ui();N.drawMap();man.visible=m==='walk'&&walk.out;kick()}
 let giTk=null,shadeAt=null;
-function shades(){const f=st.mode==='walk'&&st.place==='M'&&st.far&&walk.y>4000,d=shadeAt&&Math.hypot(shadeAt[0]-walk.x,shadeAt[1]-walk.y);if(f?!shadeAt||d>3500:shadeAt){shadeAt=f?[walk.x,walk.y]:null;light()}}
+function shades(){const f=outThere()&&walk.y>4000,d=shadeAt&&Math.hypot(shadeAt[0]-walk.x,shadeAt[1]-walk.y);if(f?!shadeAt||d>3500:shadeAt){shadeAt=f?[walk.x,walk.y]:null;light()}}
 function light(){const h=st.hour,{alt,az,v}=sunAt(h,st.season),up=alt>-.0145;
  const over=st.mode==='walk'&&walk.out,dolls=st.mode==='apt',in_=st.mode==='walk'&&!st.far,c=new T.Vector3(20,st.mode==='building'||st.far?16:lvl[st.mode==='floors'?st.floor:aptLv()].ffl*C,-4);let ext=in_&&!over||dolls?11:95;
  // far from the building the shadows are drawn around the walker
- if(st.mode!=='walk'||st.place!=='M'||!st.far)shadeAt=null;if(shadeAt)c.set(shadeAt[0]*C,6,-shadeAt[1]*C);
+ if(!outThere())shadeAt=null;if(shadeAt)c.set(shadeAt[0]*C,6,-shadeAt[1]*C);
  if(dolls||in_){const b=roomsBox(true);c.set(b.cx*C,lvl[aptLv()].ffl*C+1,-b.cy*C);ext=11}
  if(dolls)v.set(.35,.86,.42).normalize();
  sun.target.position.copy(c);sun.position.copy(c).addScaledVector(v,300);const k=sun.shadow.camera;sun.shadow.normalBias=ext>20?.07:.03;k.left=k.bottom=-ext;k.right=k.top=ext;k.near=1;k.far=460;k.updateProjectionMatrix();
@@ -407,6 +407,8 @@ function step(dt){const on=(a,b)=>keys[a]||keys[b]?1:0,ease=(v,to,tau)=>calm?to:
  if(f||s)walk.to=null;else if(walk.to){const dx=walk.to[0]-walk.x,dy=walk.to[1]-walk.y,d=Math.hypot(dx,dy);if(d<4)walk.to=null;else{const v=Math.min(TAPV,20+d*4);vx=dx/d*v;vy=dy/d*v}}
  // on the long way through the streets the pace picks up while someone keeps going
  const want=vx||vy;walk.run=want&&away(walk.x,walk.y)?Math.min(walk.y>17400?.25:1,(walk.run||0)+dt/3):0;if(walk.run){const q=1+1.7*walk.run;vx*=q;vy*=q}
+ // never past a tapped point, or it would be walked across for ever
+ if(walk.to){const d=Math.hypot(walk.to[0]-walk.x,walk.to[1]-walk.y),v=Math.hypot(vx,vy)*dt;if(v>d){vx*=d/v;vy*=d/v}}
  walk.vx=ease(walk.vx,vx,want?.09:.05);walk.vy=ease(walk.vy,vy,want?.09:.05);const v=Math.hypot(walk.vx,walk.vy);walk.go=0;
  if(!want&&v<3)walk.vx=walk.vy=0;
  else if(v){const F=Math.atan2(walk.vy,walk.vx);let D=F-(walk.face??walk.yaw);D=Math.atan2(Math.sin(D),Math.cos(D));walk.face=(walk.face??walk.yaw)+D*Math.min(1,dt*10);
@@ -433,15 +435,19 @@ function measure(gap){if(pace.off||fly&&!fly.go||st.play||jobs.length||++pace.ru
 let playing=null,rail=null,toStop=null;const life={},asked={},fr=new T.Frustum,fm=new T.Matrix4,yardAt=new T.Vector3(39.5,-1.8,19.5);let lifeSeen=false;
 // after a failed download it is asked for twice more, under another address, since browsers may remember the failure
 function bring(k,make){const n=asked[k]??=0;if(n<0||n>2)return;asked[k]=-1;setTimeout(async()=>{try{const a=await make(n?'&again='+n:'');a.tick(.01,walk);await R.compileAsync(a.group,cam,S);S.add(a.group);life[k]=a;if(k==='kids')playing=a;if(k==='rail'){rail=a;R.shadowMap.needsUpdate=true;if(toStop&&aptRooms().includes(toStop))goRoom(toStop)}kick()}catch(e){console.warn(e);asked[k]=n+1}},n?8000:1200)}
+const outThere=()=>st.mode==='walk'&&st.place==='M'&&!st.tour&&(st.far||walk.out);
 function living(dt){const on=st.mode==='walk'&&!!st.place&&st.far&&!st.tour;if(rail)rail.group.visible=site.visible;
  // the tram line: on the way there, and in the view over the building once everything else is in
  if(!rail&&(st.mode==='walk'&&st.place==='M'||st.mode==='building'&&!fly&&!jobs.length&&!$('#load')&&performance.now()>6000))bring('rail',async r=>{const m=await import('./tram.js?v=203'+r),t=m.trams(m=>outside(m),{eve:()=>OL.oEve.value});return Object.assign(t,{ground:m.ground,WALK:m.WALK})});
- for(const k in life)if(k!=='rail')life[k].group.visible=on&&(k==='kids'?st.place==='M':k===st.place);if(!on)return false;const p=st.place;
+ for(const k in life)if(k!=='rail')life[k].group.visible=on&&(k==='kids'?st.place==='M':k===st.place);
+ // the trams run on for someone looking at themselves from above, too
+ fm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);fr.setFromProjectionMatrix(fm);let seen=false;const p=st.place;
+ if(rail&&outThere()){rail.tick(dt,walk);if(walk.y>3000)seen=rail.seen(fr,cam.position)}
+ if(!on){const was=lifeSeen;lifeSeen=seen;return was||seen}
  if(p==='M')bring('kids',async r=>(await import('./kids.js?v=203'+r)).kids(m=>outside(m)));
  bring(p,async r=>(await import('./cats.js?v=203'+r)).cats(m=>outside(m),{place:p,areas:()=>lobbyAreas(p,st.furn,st.doors),ground:(x,y)=>ground(p,x,y),ffl:lvl[PLACES[p].lv[0]].ffl,outdoors:(x,y)=>PLACES[p].out(x,y,30),people:()=>p==='M'&&playing?playing.now:[]}));
- fm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);fr.setFromProjectionMatrix(fm);let seen=false;
+ 
  if(p==='M'&&playing&&cam.position.distanceTo(yardAt)<60){playing.tick(dt,walk);seen=playing.seen(fr)}if(life[p]){life[p].tick(dt,walk);seen=life[p].seen(fr,cam.position)||seen}
- if(p==='M'&&rail){rail.tick(dt,walk);if(walk.y>3000)seen=rail.seen(fr,cam.position)||seen}
  const was=lifeSeen;lifeSeen=seen;return was||seen} // one more picture after the last of them has left it
 // ---------- the first visit: a short flight over the neighbourhood that ends at our building, then a sweep over its apartments
 let fly=null,painted=()=>{};
@@ -493,6 +499,6 @@ function openAir(){if(st.mode==='building')return 1;if(st.mode==='floors')return
  if(st.far)return Object.values(PLACES).some(p=>inRect(p.inside))?0:1;if(st.place)return PLACES[st.place].out(walk.x,walk.y,0)?1:0;return aptRooms().some(r=>r.out&&pip(walk.x,walk.y,r.ring))?1:0}
 const sndEye=new T.Vector3,sndLook=new T.Vector3;
 // over the whole building the ear is halfway between the camera and the building, or the street would be out of earshot
-function hear(){sndEye.copy(cam.position);if(st.mode!=='walk')sndEye.lerp(orb.t,st.mode==='building'?.6:.3);cam.getWorldDirection(sndLook);return{eye:sndEye,look:sndLook,open:openAir(),high:Math.max(0,sndEye.y),hour:st.hour,sun:sunAt(st.hour,st.season).alt,warm:st.season>0,trams:rail&&st.mode==='walk'&&st.place==='M'&&st.far?rail.heard():[]}}
+function hear(){sndEye.copy(cam.position);if(st.mode!=='walk')sndEye.lerp(orb.t,st.mode==='building'?.6:.3);cam.getWorldDirection(sndLook);return{eye:sndEye,look:sndLook,open:openAir(),high:Math.max(0,sndEye.y),hour:st.hour,sun:sunAt(st.hour,st.season).alt,warm:st.season>0,trams:rail&&outThere()?rail.heard():[]}}
 let snd=null;const sndT=setInterval(()=>{if($('#load')||hold)return;clearInterval(sndT);import('./sound.js?v=203').then(m=>{snd=m.city({button:$('#sndb'),where:hear,trees:SUR.trees.map(([x,y])=>[x*C,-y*C])})}).catch(e=>console.warn(e))},400);
 if(location.hostname==='localhost')window.__m={step,rail:()=>rail,living,playing:()=>playing,cats:()=>life[st.place],snd:()=>snd,hear,fly:()=>fly,pace,bake:()=>bake,envs,move,cubeT,GI,zoom,MAT,st,walk,orb,goal,setMode:m=>setMode(m),rebuild,frame,goRoom,aptRooms,kick,R,APT,free,S,cam,T,site,M,lvl,world,hi,light,play,around,labels,sun,N};
