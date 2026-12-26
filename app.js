@@ -274,7 +274,7 @@ function picked(){return!!st.n&&!st.auto}
 const fresh=()=>st.mode==='building'&&!st.tour&&!picked();
 const TOP=Math.max(...M.levels.map(l=>l.ceil))+330;
 const tv=new T.Vector3;
-function putLabels(){const W=innerWidth,H=innerHeight,done=(fly?[]:['#sunb','#langb','#zin','#zout']).map(q=>$(q).getBoundingClientRect()).map(q=>[q.left,q.top,q.right,q.bottom]);for(const l of[...lbs].sort((a,b)=>b.p-a.p)){tv.copy(l.v).project(cam);const x=(tv.x*.5+.5)*W,y=(-tv.y*.5+.5)*H-(shift()*H);let ok=tv.z<1&&x>0&&x<W;const X=Math.max(l.w/2+8,Math.min(W-l.w/2-8,x)),b=[X-l.w/2,y-l.h/2,X+l.w/2,y+l.h/2];if(done.some(d=>b[0]<d[2]&&b[2]>d[0]&&b[1]<d[3]&&b[3]>d[1]))ok=false;l.e.style.visibility=ok?'visible':'hidden';if(ok){done.push(b);l.e.style.transform=`translate(${b[0].toFixed(1)}px,${b[1].toFixed(1)}px)`}}}
+function putLabels(){const W=innerWidth,H=innerHeight,done=(fly?[]:['#sndb','#sunb','#langb','#zin','#zout']).map(q=>$(q).getBoundingClientRect()).map(q=>[q.left,q.top,q.right,q.bottom]);for(const l of[...lbs].sort((a,b)=>b.p-a.p)){tv.copy(l.v).project(cam);const x=(tv.x*.5+.5)*W,y=(-tv.y*.5+.5)*H-(shift()*H);let ok=tv.z<1&&x>0&&x<W;const X=Math.max(l.w/2+8,Math.min(W-l.w/2-8,x)),b=[X-l.w/2,y-l.h/2,X+l.w/2,y+l.h/2];if(done.some(d=>b[0]<d[2]&&b[2]>d[0]&&b[1]<d[3]&&b[3]>d[1]))ok=false;l.e.style.visibility=ok?'visible':'hidden';if(ok){done.push(b);l.e.style.transform=`translate(${b[0].toFixed(1)}px,${b[1].toFixed(1)}px)`}}}
 const shift=()=>0;
 // ---------- interface
 const btn=(t,f,o={})=>el('button',{className:'btn'+(o.p?' p':''),textContent:t,onclick:f,...(o.on!==undefined?{'aria-pressed':String(o.on)}:{}),...(o.l?{'aria-label':o.l}:{})});
@@ -471,4 +471,13 @@ $('#lang').append(...Object.entries(LANGS).map(([value,textContent])=>el('option
 $('#lang').onchange=e=>{setLang(e.target.value);light();labels();ui();N.drawMap();size();if(st.mode==='apt'||st.mode==='floors')refit()};
 {const v=N.openLink();if(PLACES[v]){st.place=v;setMode('walk')}else if(v)setMode(v==='apt'?v:'walk');else rebuild();if(v==='out')N.viewOn(false);N.opened()}size();if(st.mode!=='walk')frame(true);intro();warmed();requestAnimationFrame(loop);
 setTimeout(()=>paintTextures(()=>{forgetEnvs();kick();painted()}),300);
-if(location.hostname==='localhost')window.__m={fly:()=>fly,pace,bake:()=>bake,envs,move,cubeT,GI,zoom,MAT,st,walk,orb,goal,setMode:m=>setMode(m),rebuild,frame,goRoom,aptRooms,kick,R,APT,free,S,cam,T,site,M,lvl,world,hi,light,play,playing:()=>playing,around,labels,sun,N};
+// ---------- city sounds, fetched once the building is on screen
+// how open to the street the spot is: 1 outdoors, 0 in a closed room; above a cut-open floor or apartment in between
+const inRect=([a,b,c,d])=>walk.x>a&&walk.x<c&&walk.y>b&&walk.y<d;
+function openAir(){if(st.mode==='building')return 1;if(st.mode==='floors')return/^B/.test(st.floor)?.1:.5;if(st.mode==='apt')return.5;if(walk.out)return.6;if(st.view)return 1;
+ if(st.far)return Object.values(PLACES).some(p=>inRect(p.inside))?0:1;if(st.place)return PLACES[st.place].out(walk.x,walk.y,0)?1:0;return aptRooms().some(r=>r.out&&pip(walk.x,walk.y,r.ring))?1:0}
+const sndEye=new T.Vector3,sndLook=new T.Vector3;
+// over the whole building the ear is halfway between the camera and the building, or the street would be out of earshot
+function hear(){sndEye.copy(cam.position);if(st.mode!=='walk')sndEye.lerp(orb.t,st.mode==='building'?.6:.3);cam.getWorldDirection(sndLook);return{eye:sndEye,look:sndLook,open:openAir(),high:Math.max(0,sndEye.y),hour:st.hour,sun:sunAt(st.hour,st.season).alt,warm:st.season>0}}
+let snd=null;const sndT=setInterval(()=>{if($('#load')||hold)return;clearInterval(sndT);import('./sound.js?v=195').then(m=>{snd=m.city({button:$('#sndb'),where:hear,trees:SUR.trees.map(([x,y])=>[x*C,-y*C])})}).catch(e=>console.warn(e))},400);
+if(location.hostname==='localhost')window.__m={playing:()=>playing,snd:()=>snd,hear,fly:()=>fly,pace,bake:()=>bake,envs,move,cubeT,GI,zoom,MAT,st,walk,orb,goal,setMode:m=>setMode(m),rebuild,frame,goRoom,aptRooms,kick,R,APT,free,S,cam,T,site,M,lvl,world,hi,light,play,around,labels,sun,N};

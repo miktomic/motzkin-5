@@ -92,6 +92,7 @@ export const DICT={he:{
 
 "Motzkin 5, Petah Tikva":"מוצקין 5, פתח תקווה",
 "Sun and evening":"שמש וערב",
+"City sounds":"צלילי העיר",
 "More options":"עוד אפשרויות",
 "Evening":"ערב",
 "Finishes, shower cabins and planting are illustrative until the builder confirms them.":"חומרי הגמר, המקלחונים והצמחייה להמחשה בלבד עד לאישור הקבלן.",
@@ -276,6 +277,7 @@ ru:{
 
 "Motzkin 5, Petah Tikva":"Моцкин 5, Петах-Тиква",
 "Sun and evening":"Солнце и вечер",
+"City sounds":"Звуки города",
 "More options":"Ещё",
 "Evening":"Вечер",
 "Finishes, shower cabins and planting are illustrative until the builder confirms them.":"Отделка, душевые кабины и озеленение показаны условно, пока застройщик их не подтвердит.",
