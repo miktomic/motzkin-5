@@ -8,7 +8,7 @@ const C=.01,PI=Math.PI;
 const rect=(a,b,c,d)=>[a,b,c,b,c,d,a,d];
 const room=(name,ring,spot,o={})=>{let a=0,x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<ring.length;i+=2){const j=(i+2)%ring.length;a+=ring[i]*ring[j+1]-ring[j]*ring[i+1];x0=Math.min(x0,ring[i]);x1=Math.max(x1,ring[i]);y0=Math.min(y0,ring[i+1]);y1=Math.max(y1,ring[i+1])}return{z:'L',labs:[[name]],ring,b:[x0,y0,x1,y1],a:Math.abs(a)/2e4,spot,up:0,...o}};
 // straight lines between [x, height] pairs
-const along=p=>x=>{if(x<=p[0][0])return p[0][1];for(let i=1;i<p.length;i++)if(x<=p[i][0]){const[a,b]=p[i-1],[c,d]=p[i];return b+(d-b)*(x-a)/(c-a)}return p.at(-1)[1]};
+const along=p=>x=>{if(x<=p[0][0])return p[0][1];for(let i=1;i<p.length;i++)if(x<=p[i][0]){const[a,b]=p[i-1],[c,d]=p[i];return b+(d-b)*(x-a)/(c-a)}return p[p.length-1][1]};
 
 export const PLACES={
  H:{id:'H',z:'LH',lv:['G'],H:305,gi:'lobby-h',name:'Hayun Street entrance',cups:[885,490,PI/2],mail:[540,465,PI/2],link:'hayun',out:(x,y,m)=>x<220-m||y<-m||y>770+m,inside:[245,20,1320,750],
@@ -118,7 +118,7 @@ export function build(p,what,cut,S){const K=kit(S,cut),P=PLACES[p],H=P.H,up=n=>P
  for(const r of P.rooms)if(!r.out&&r.up)S.prism(S.b,'tile',0,r.up,[r.ring],cut);
  // gas cylinders joined by one pipe
  const gz=up('Gas room');for(const[x,y]of CYL[p]){K.loft('cylG',x,y,[[16,16,gz+1],[18,18,gz+5],[18,18,gz+104],[14,14,gz+116],[6,6,gz+121]],22);K.cyl('galv',x,y,gz+121,gz+127,3);K.ring('cylG',(a,h,c)=>[x+a,y+h,gz+131+c],0,0,10,1.2,18,5);K.tube('copper',[[x,y,gz+128],[x,y+8,gz+146],[x,y+17,gz+160]],.7)}
- {const Y=CYL[p][0][1]+18,x0=CYL[p][0][0]-14,x1=(p==='H'?CYL.H.at(-1)[0]:3676)+14;K.tube('yellow',[[x0,Y,gz+160],[x1,Y,gz+160]],1.8,8);K.box('cylG',(x0+x1)/2-8,Y-7,gz+154,(x0+x1)/2+8,Y+4,gz+168,1)}
+ {const Y=CYL[p][0][1]+18,x0=CYL[p][0][0]-14,x1=(p==='H'?CYL.H[CYL.H.length-1][0]:3676)+14;K.tube('yellow',[[x0,Y,gz+160],[x1,Y,gz+160]],1.8,8);K.box('cylG',(x0+x1)/2-8,Y-7,gz+154,(x0+x1)/2+8,Y+4,gz+168,1)}
  // tap, hose and drain in the washing corner of the waste room
  {const z=up('Waste room'),[x,y,s]=p==='H'?[487,55,1]:[3548,46,-1];K.box('cover',x+s*18,y-12,z,x+s*42,y+12,z+.7,.2);K.tube('steel',[[x,y,z+84],[x+s*9,y,z+84],[x+s*12,y,z+78]],1.4,8);K.tube('red',[[x+s*6,y,z+85],[x+s*6,y,z+90]],.8);const h=(a,b,c)=>[x+s*(5+c),y+26+a,b+z+88];if(p==='H')for(const r of[13,15.5])K.ring('blueP',h,0,0,r,1.2,22,5);for(const Y of[y-28,y+28])K.box('steel',x+s*2,Y-.5,z,x+s*66,Y+.5,z+3,.2)}
  // downlights
