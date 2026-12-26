@@ -1,10 +1,10 @@
 import * as T from './three.module.min.js?v=188';
-import {DICT} from './i18n.js?v=191';
+import {DICT} from './i18n.js?v=192';
 import {surround,cutU} from './surround.js?v=190';
 import {nav} from './nav.js?v=191';
 import {OUT as OL,outside,loadOut,dusk} from './outside.js?v=190';
-import {finishes,planting} from './look.js?v=190';
-import {PLACES,BYLEVEL,lobbyMats,build,doors,porch,porchThings,signs as plates,ground,areas as lobbyAreas} from './lobby.js?v=190';
+import {finishes,planting} from './look.js?v=191';
+import {PLACES,BYLEVEL,lobbyMats,build,doors,porch,porchThings,signs as plates,ground,areas as lobbyAreas} from './lobby.js?v=191';
 import {surfaces,paintTextures,detail,handled,loadGI,useGI,GI,patch,Shapes} from './interior.js?v=190';
 const LANGS={en:'English',he:'עברית',ru:'Русский'};
 let lang=null;try{lang=localStorage.getItem('lang')}catch{}
@@ -153,7 +153,7 @@ function clip(z){CP.constant=(lvl[st.mode==='floors'?st.floor:aptLv()].ffl+z+.2)
 // hold: nothing moves or is drawn until the shaders of the newest view are ready
 let hold=false,warmN=0;
 function warm(cubed){const L=[],tm=R.toneMapping,rt=R.getRenderTarget();S.traverseVisible(o=>{if(o.isMesh||o.isLine||o.isPoints||o.isSprite)L.push(o)});
- try{if(cubed){R.toneMapping=T.NoToneMapping;R.setRenderTarget(cubeT,0)}R.compile({traverse:f=>L.forEach(f),traverseVisible(){}},cam,S)}finally{R.toneMapping=tm;R.setRenderTarget(rt)}
+ try{if(cubed){R.toneMapping=T.NoToneMapping;R.setRenderTarget(cubeT,0);pm.compileCubemapShader()}R.compile({traverse:f=>L.forEach(f),traverseVisible(){}},cam,S)}finally{R.toneMapping=tm;R.setRenderTarget(rt)}
  // the list is read afresh each time: views can change and the graphics can be reset while this waits
  const end=performance.now()+15000;return new Promise((ok,no)=>{const look=()=>{try{if(R.info.programs.every(p=>p.isReady())||performance.now()>end)ok();else setTimeout(look,16)}catch(e){no(e)}};look()})}
 async function warmed(){const n=++warmN;hold=true;try{place();await Promise.all(st.mode==='walk'?[warm(),warm(true)]:[warm()])}catch(e){console.warn(e)}finally{if(n===warmN){hold=false;kick()}}}
@@ -243,7 +243,7 @@ const floorOf=()=>st.place?lobbyAreas(st.place,st.furn,st.doors):M.plans[lvl[apt
 const free=(x,y)=>floorOf().some(P=>inP(x,y,P));
 function ray(x,y,a){let d=0;while(d<600&&free(x+Math.cos(a)*d,y+Math.sin(a)*d))d+=12;return d}
 const spots=new Map;
-function goRoom(r){if(r.spot){const[x,y,a]=r.spot;Object.assign(walk,{x,y,yaw:a,face:a,pitch:-.05,to:null,room:r});halt();walk.lift=rise();here(r);crossed(0);return kick()}
+function goRoom(r){if(r.spot){const[x,y,a,t=-.05]=r.spot;Object.assign(walk,{x,y,yaw:a,face:a,pitch:t,to:null,room:r});halt();walk.lift=rise();here(r);crossed(0);return kick()}
  const key=[aptLv(),st.n,aptRooms().indexOf(r),st.furn].join();let best=spots.get(key)||null;const[x0,y0,x1,y1]=r.b,look=!r.out&&r.labs.length<2&&r.a<16;const mx=(x0+x1)/2,my=(y0+y1)/2;const near=floorOf()[0];
  if(!best)for(let x=x0+15;x<x1;x+=24)for(let y=y0+15;y<y1;y+=24)if(pip(x,y,r.ring)&&inP(x,y,near)){let m=1e9,far=0,fa=0,s=0,av=0;for(let i=0;i<16;i++){const a=i*Math.PI/8,d=ray(x,y,a);av+=Math.min(d,600)/16;m=Math.min(m,d);if(d>far){far=d;fa=a}}s=Math.min(m,45)+av*.5+Math.min(far,500)*.12;if(look){s=Math.hypot(x-mx,y-my)+Math.min(m,24)*2;fa=Math.atan2(my-y,mx-x)}if(!best||s>best.s)best={s,x,y,a:fa}}
  if(!best)for(const P of[near])for(let x=x0-40;x<x1+40;x+=15)for(let y=y0-40;y<y1+40;y+=15)if(inP(x,y,P)){const d=Math.hypot(x-(x0+x1)/2,y-(y0+y1)/2);if(!best||-d>best.s)best={s:-d,x,y,a:Math.atan2((y0+y1)/2-y,(x0+x1)/2-x)}}
@@ -259,8 +259,10 @@ function centre(s){const o=s.querySelector('[aria-pressed=true]');if(!o)return;c
 // ---------- labels
 const CITY='https://petah-tikva.maps.arcgis.com/apps/webappviewer/index.html?id=df50790c6276416aa8eecce1ac156f9b';
 const LB=$('#labels');let lbs=[];
-function labels(){LB.textContent='';lbs=[];const add=(t,s,x,y,z,p)=>{const e=el('div',{className:'lb'},t);if(s)e.append(el('small',{textContent:s}));LB.append(e);lbs.push({e,v:new T.Vector3(x*C,z*C,-y*C),p,w:e.offsetWidth,h:e.offsetHeight})};
+function labels(){LB.textContent='';lbs=[];const add=(t,s,x,y,z,p)=>{const e=el('div',{className:'lb'},t);if(s)e.append(el('small',{textContent:s}));LB.append(e);lbs.push({e,to:null,v:new T.Vector3(x*C,z*C,-y*C),p,w:e.offsetWidth,h:e.offsetHeight})};
  if(st.mode==='building'&&!st.tour){if(fresh()){add(say('Motzkin 5'),say('our building'),2000,400,TOP,1e4);lbs[lbs.length-1].e.classList.add('me')}}
+ // over the door while someone is outside, so it is clear where to go
+ if(st.mode==='walk'&&st.place&&st.far&&!walk.out&&!st.tour){const[,y]=PLACES[st.place].way;add(say('Walk in'),say('Tap here'),st.place==='H'?220:3720,y,lvl[aptLv()].ffl+285,1e4);Object.assign(lbs[lbs.length-1],{to:walkIn}).e.classList.add('me')}
  if(st.mode==='apt'){const f=lvl[aptLv()].ffl;for(const r of aptRooms()){const c=[(r.b[0]+r.b[2])/2,(r.b[1]+r.b[3])/2],big=r.labs.length>1;const lx=big?r.labs.find(l=>/Living/.test(l[0])):null;const sz=big||r.out||!rect(r)?m2(r.a):dims(r.b);add(say(rname(r)),sz,big?c[0]+60:lx?lx[2]:c[0],big?lx[3]-20:c[1],f+90,r.a)}}
  if(st.mode==='floors'){const l=lvl[st.floor],P=M.plans[l.plan];for(const[z,n]of Object.entries(l.apts)){const q=P.zones[z];let x=0,y=0;for(let i=0;i<q.length;i+=2){x+=q[i];y+=q[i+1]}add(say('Apt {0}',n),m2(M.area[l.plan][z][0]),x/q.length*2,y/q.length*2,l.ffl+150,100)}}}
 const rect=r=>r.a*1e4/((r.b[2]-r.b[0])*(r.b[3]-r.b[1]))>.88;
@@ -280,7 +282,7 @@ const enter=p=>open('walk',{place:p});
 // stand in the lobby, facing the cupboards or the mailboxes
 const lookAt=([x,y,a])=>{goRoom(aptRooms()[0]);Object.assign(walk,{x,y,yaw:a,face:a,pitch:-.12,z:0,gz:0,out:false});lens();rebuild()};
 const mailB=()=>btn(say('Mailboxes'),()=>go({furn:true},()=>{st.furn=true;lookAt(PLACES[st.place].mail)}));
-const doorsB=()=>btn(say('Cupboards'),()=>{st.doors=!st.doors;const w={...walk};if(st.doors&&walk.room===aptRooms()[0]&&!walk.out)return lookAt(PLACES[st.place].cups);rebuild();Object.assign(walk,w);if(!free(walk.x,walk.y))goRoom(walk.room)},{on:st.doors,l:say('Open the cupboard doors')});
+const doorsB=()=>btn(say('Cupboards'),()=>{st.doors=!st.doors;const w={...walk};if(st.doors&&(walk.room===aptRooms()[0]||walk.room?.out)&&!walk.out)return lookAt(PLACES[st.place].cups);rebuild();Object.assign(walk,w);if(!free(walk.x,walk.y))goRoom(walk.room)},{on:st.doors,l:say('Open the cupboard doors')});
 const entranceB=p=>btn(say(PLACES[p].name),()=>enter(p),{l:say('Walk into: {0}',say(PLACES[p].name))});
 // the apartments of one floor, from the Motzkin Street side to the Hayun Street side
 function onFloor(id,f,on){const r=el('div',{className:'row',role:'group'});r.setAttribute('aria-label',say('Choose an apartment'));for(const[z,n]of Object.entries(lvl[id].apts)){const b=btn(say('Apt {0}',n),()=>f(n),{...(on===undefined?{}:{on:n===on}),l:say('Apartment {0}: {1}',n,say(side[z]))});b.style.flex='1 0 auto';r.append(b)}return r}
@@ -288,7 +290,9 @@ function onFloor(id,f,on){const r=el('div',{className:'row',role:'group'});r.set
 // but not for the one shown only because nothing was picked yet (st.auto)
 const garageB=(t,floor)=>{const q=new URLSearchParams;if(st.n&&!st.auto)q.set('apt',st.n);if(floor)q.set('floor',floor);return el('a',{className:'btn',href:'garage/'+(String(q)&&'?'+q),textContent:t})};
 function facts(){const a=apt(),p=el('p',{className:'facts'});const t=a.lv.map(id=>M.area[lvl[id].plan][a.z]),tot=t.reduce((s,q)=>s+q[0],0),bal=t.reduce((s,q)=>s+q[2],0);p.append(el('b',{textContent:m2(tot)}),say(' with walls, '),el('b',{textContent:m2(bal)}),say(a.n===2?' garden terrace':a.lv.length>1&&a.z!=='M'?' roof terrace':' balcony'));return p}
-function setMode(m){N.leave();const was=st.mode;if(m!=='walk')st.place=null;if(!st.place&&!st.n&&(m==='apt'||m==='walk')){st.n=1;st.auto=true}st.mode=m;if(m==='walk'){if(st.place){const r=aptRooms()[0],[x,y,a]=r.spot;Object.assign(walk,{x,y,yaw:a,room:r})}else st.lv=aptLv();walk.z=walk.gz=0}walk.out=false;rebuild();if(m==='walk'){goRoom(aptRooms()[0])}else frame(was==='walk');}
+// a walk into an entrance starts on the street, an apartment in its first room
+const firstRoom=()=>aptRooms().find(r=>r.street)||aptRooms()[0];
+function setMode(m){N.leave();const was=st.mode;if(m!=='walk')st.place=null;if(!st.place&&!st.n&&(m==='apt'||m==='walk')){st.n=1;st.auto=true}st.mode=m;if(m==='walk'){if(st.place){const r=firstRoom(),[x,y,a]=r.spot;Object.assign(walk,{x,y,yaw:a,room:r})}else st.lv=aptLv();walk.z=walk.gz=0}walk.out=false;rebuild();if(m==='walk'){goRoom(firstRoom())}else frame(was==='walk');}
 // the floors view opens on the floor someone is on, so read it before the entrance is let go
 const open=(m,change={})=>{change={place:null,...(m==='floors'&&st.mode!=='floors'&&(st.place||st.n)?{floor:aptLv()}:{}),...change};go({mode:m,...change},()=>{Object.assign(st,change);setMode(m)})};
 // On phones, and in short windows, the menu keeps one row of controls above the view buttons; the rest opens with the arrow.
@@ -350,7 +354,9 @@ canvas.addEventListener('wheel',e=>{e.preventDefault();if(st.tour||st.view)retur
 function zoom(f){if(st.tour||st.view)return;if(st.mode==='walk'){let z=walk.gz+Math.log2(f)*1.15;if(z>1&&walk.gz<=1)z=OUT+.12;else if(z<OUT&&walk.gz>=OUT)z=.72;walk.gz=Math.max(-1,Math.min(OUT+1.75,z));kick();return}orb.dist=goal.dist=Math.max(4,Math.min(170,orb.dist*f));kick()}
 function pan(dx,dy){const s=orb.dist*.0011*(st.mode==='building'?1:1),r=new T.Vector3(1,0,0).applyQuaternion(cam.quaternion),u=st.mode==='building'?new T.Vector3(0,1,0):new T.Vector3(-Math.sin(orb.yaw),0,-Math.cos(orb.yaw));orb.t.addScaledVector(r,-dx*s).addScaledVector(u,dy*s);orb.t.x=Math.max(-15,Math.min(55,orb.t.x));orb.t.z=Math.max(-25,Math.min(18,orb.t.z));orb.t.y=Math.max(-10,Math.min(40,orb.t.y));goal.t.copy(orb.t);kick()}
 const rc=new T.Raycaster;
-function tap(x,y){if(st.tour||st.view)return;rc.setFromCamera(new T.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),cam);
+// through the front door in a straight line, or straight to the lobby when a planting bed or a wall is in between
+function walkIn(){const[x,y]=PLACES[st.place].way,n=Math.ceil(Math.hypot(x-walk.x,y-walk.y)/10);for(let i=1;i<=n;i++)if(!free(walk.x+(x-walk.x)*i/n,walk.y+(y-walk.y)*i/n))return goRoom(aptRooms()[0]);walk.to=[x,y];walk.stuck=0;kick()}
+function tap(x,y){if(st.tour||st.view)return;for(const l of lbs)if(l.to&&l.e.style.visibility==='visible'){const b=l.e.getBoundingClientRect();if(x>b.left-8&&x<b.right+8&&y>b.top-8&&y<b.bottom+8)return l.to()}rc.setFromCamera(new T.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),cam);
  if(st.mode==='building'||st.mode==='floors'){picks.updateMatrixWorld(true);const ps=picks.children.filter(p=>st.mode==='building'||lvl[st.floor].apts[M.plans[lvl[st.floor].plan]&&APT[p.userData.n].z]===p.userData.n&&Math.abs(p.position.y-lvl[st.floor].ffl*C)<.01);for(const p of ps)p.material.side=T.FrontSide;const h=rc.intersectObjects(ps)[0];if(h){const n=h.object.userData.n;st.sel=true;st.auto=false;if(st.mode==='floors')open('apt',{n,lv:st.floor});else{st.n=n;st.lv=null;rebuild()}}}
  else if(st.mode==='walk'){const l=lvl[aptLv()],b=rise(),P=new T.Plane(new T.Vector3(0,1,0),-(l.ffl+b)*C),q=rc.ray.intersectPlane(P,new T.Vector3);if(q){walk.to=[q.x/C,-q.z/C];walk.stuck=0}}kick()}
 const keys={};addEventListener('keydown',e=>{if(!$('#sheet').hidden||e.metaKey||e.ctrlKey||e.altKey)return;
