@@ -43,7 +43,7 @@ class Track{constructor(p){this.p=p;this.s=[0];for(let i=1;i<p.length;i++)this.s
 export function nav(A){const{st,M,lvl,APT,walk,say,el,btn,calm}=A;
  // ---------- links
  const query=new URLSearchParams(location.search);let linked='';
- const toast=t=>{const e=$('#toast');e.textContent=t;e.className='on';clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',2600)};
+ const toast=(t,ms=2600)=>{const e=$('#toast');e.textContent=t;e.className='on';clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',ms)};
  function linkOf(){const a=APT[st.n],u=new URL(location.pathname,location.origin);if(st.place){u.searchParams.set('entrance',A.places[st.place].link);return u.href}u.searchParams.set('apt',a.n);if(st.mode==='walk')u.searchParams.set('view',st.view?'out':'walk');if(A.level()!==a.lv[0])u.searchParams.set('floor',A.level());return u.href}
  async function share(){const url=linkOf(),title=say('Motzkin 5, Petah Tikva')+', '+(st.place?say(A.places[st.place].name):say('Apartment {0}',st.n)),what=say(st.place?'Link to this entrance':'Link to this apartment');
   if(navigator.share&&matchMedia('(pointer:coarse)').matches)try{return await navigator.share({title,url})}catch(e){if(e.name==='AbortError')return}
@@ -60,7 +60,7 @@ export function nav(A){const{st,M,lvl,APT,walk,say,el,btn,calm}=A;
  const srcLoad=fetch('sources.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{SRC=j;for(const b of document.querySelectorAll('.srcb'))b.textContent=srcLabel()}).catch(()=>{});
  const srcLabel=()=>SRC?say('Plans: {0}',day(SRC.sets[0].date,'short')):say('Source documents');
  async function sources(){await srcLoad;const L=A.lang();if(!SRC)return A.sheet(say('Source documents'),el('p',{textContent:say('The list did not load. Reload the page to try again.')}));
-  A.sheet(say('Source documents'),el('p',{textContent:say('The files this model was made from. The date is when each set was issued.')}),...SRC.sets.flatMap(s=>[el('h3',{textContent:s.name[L]}),el('p',{className:'facts',textContent:day(s.date)}),el('table',{className:'src'},...s.files.map(f=>el('tr',{},el('td',{},el('bdi',{dir:'ltr',textContent:f.file})),el('td',{textContent:f.use[L]}))))]),el('h3',{textContent:SRC.around.name[L]}),el('p',{className:'facts',textContent:say('Checked on {0}',day(SRC.around.date))}),el('table',{className:'src web'},...SRC.around.list.map(s=>el('tr',{},el('td',{},el('a',{href:s.url,target:'_blank',rel:'noopener'},el('bdi',{textContent:s.name[L]}))),el('td',{textContent:s.use[L]+(s.date?' '+day(s.date).replace(/\.$/,'')+'.':'')})))),el('p',{textContent:say('Finishes and planting are illustrative until the builder confirms them. Nearby buildings are approximate. Light blue towers are approved but not built.')}))}
+  A.sheet(say('Source documents'),el('p',{textContent:say('The files this model was made from. The date is when each set was issued.')}),...SRC.sets.flatMap(s=>[el('h3',{textContent:s.name[L]}),el('p',{className:'facts',textContent:day(s.date)}),el('table',{className:'src'},...s.files.map(f=>el('tr',{},el('td',{},el('bdi',{dir:'ltr',textContent:f.file})),el('td',{textContent:f.use[L]}))))]),el('h3',{textContent:SRC.around.name[L]}),el('p',{className:'facts',textContent:say('Checked on {0}',day(SRC.around.date))}),el('table',{className:'src web'},...SRC.around.list.map(s=>el('tr',{},el('td',{},el('a',{href:s.url,target:'_blank',rel:'noopener'},el('bdi',{textContent:s.name[L]}))),el('td',{textContent:s.use[L]+(s.date?' '+day(s.date).replace(/\.$/,'')+'.':'')})))),el('p',{textContent:say('Finishes and planting are illustrative until the builder confirms them.')}))}
  const sourcesB=()=>el('button',{className:'srcb',type:'button',textContent:srcLabel(),onclick:sources});
 
  // ---------- the small map
@@ -81,10 +81,11 @@ export function nav(A){const{st,M,lvl,APT,walk,say,el,btn,calm}=A;
  function viewOff(){st.view=false;rise=0;A.rebuild();A.size()}
  const floorsHere=()=>{const z=APT[st.n].z,o=[];for(const l of M.levels)if(l.apts[z])o.push([l.id,l.apts[z]]);return o};
  function toFloor(id,n){const was=cmp,same=APT[n].z===APT[st.n].z,off=same?turn(walk.yaw-was.yaw):0,y0=A.eye(),pitch=same?walk.pitch:-.06;A.go({n,lv:id},()=>{st.n=n;st.auto=false;st.lv=id;const L=spotsNow();cmp=same?[...L].sort((a,b)=>score(a)-score(b))[0]:L.find(o=>o.r.out===was.r.out)||L[0];function score(o){return Math.hypot(o.x-was.x,o.y-was.y)+(Math.abs(turn(o.yaw-was.yaw))>.5?5e3:0)+(o.r.out===was.r.out?0:300)}stand(cmp,off,pitch);A.rebuild();rise=calm||!same||!was.r.out||!cmp.r.out?0:y0-A.eye();A.kick()})}
- function viewUI(X){const s=el('div',{className:'scroll'});for(const[id,n]of floorsHere())s.append(btn(id==='G'?say('Ground'):id,()=>toFloor(id,n),{on:id===A.level(),l:say('View from {0}',id==='G'?say('ground floor'):say('floor {0}',id))}));
+ function viewUI(X,E){const s=el('div',{className:'scroll'});for(const[id,n]of floorsHere())s.append(btn(id==='G'?say('Ground'):id,()=>toFloor(id,n),{on:id===A.level(),l:say('View from {0}',id==='G'?say('ground floor'):say('floor {0}',id))}));
   const z=APT[st.n].z,street=z==='N'?-300:-16,h=Math.round((A.eye()-street*C));
-  X.append(s,A.onFloor(A.level(),n=>{if(n!==st.n)toFloor(A.level(),n)},st.n),el('p',{className:'facts',textContent:say(z==='N'?'Eye level is about {0} m above Motzkin Street.':'Eye level is about {0} m above Hayun Street.',h)+' '+say('This shows how open the view is, not what it will look like: the fronts of neighbouring buildings and some of their heights are estimates. Light blue towers are approved but not built.')}),el('div',{className:'row'},btn(say('Back to the rooms'),viewOff,{p:1}),shareB()));
-  requestAnimationFrame(()=>{const o=s.querySelector('[aria-pressed=true]');if(o){const p=o.getBoundingClientRect(),q=s.getBoundingClientRect();s.scrollLeft+=p.left+p.width/2-q.left-q.width/2}})}
+  $('#sub').textContent=say(z==='N'?'Eye level is about {0} m above Motzkin Street.':'Eye level is about {0} m above Hayun Street.',h);const back=btn('',viewOff,{p:1,l:say('Back to the rooms')});back.title=say('Back to the rooms');back.classList.add('ico','back');back.append(icon('<path d="M15 5l-7 7 7 7"/>'));
+  X.append(el('div',{className:'row'},back,s));E.append(A.onFloor(A.level(),n=>{if(n!==st.n)toFloor(A.level(),n)},st.n),el('div',{className:'row'},el('p',{className:'facts',textContent:say('This shows how open the view is, not what it will look like.')}),shareB()));
+  requestAnimationFrame(()=>A.centre(s))}
 
  // ---------- arrival tour: the apartment's own street, lobby and elevator, then its hall, living room and balcony
  const BEDS=[[4004,-25,4414,341],[4209,341,4414,414],[3724,661,4390,779],[2700,-300,4414,-190],[-412,5,44,413],[-412,771,69,1103],[-412,682,-15,775]];
@@ -130,7 +131,7 @@ export function nav(A){const{st,M,lvl,APT,walk,say,el,btn,calm}=A;
  function look(dx,dy){if(!tour)return false;tour.dx+=dx*.0045;tour.dy=cl(tour.dy+dy*.0045,-1,1);tour.moved=true;if(tour.run&&Math.abs(dx)+Math.abs(dy)>0){tour.run=false;A.ui()}A.kick();return true}
  addEventListener('keydown',e=>{if(e.key==='Escape'&&tour&&$('#sheet').hidden)stop()});
 
- return{opened,shareB,sourcesB,tourB,openLink,address,sources,drawMap,moveMap,viewOn,viewUI,tourUI,look,tick,start,stop,clear,finish,
+ return{opened,toast,shareB,sourcesB,tourB,openLink,address,sources,drawMap,moveMap,viewOn,viewUI,tourUI,look,tick,start,stop,clear,finish,
   viewB:()=>btn(say('View by floor'),()=>viewOn()),
   eyeOff(dt){if(!rise)return 0;rise*=Math.exp(-dt*3.4);if(Math.abs(rise)<.004)rise=0;return rise},rise:()=>rise,tourEye:()=>tour?tour.eye:null,envRoom:()=>tour?.room,
   leave(){if(tour)clear();st.view=false;rise=0},relabel(){mk='';if(tour?.seg[tour.i].k==='lift')$('#veil').firstChild.textContent=say('Elevator to {0}',lname(tour.target));for(const b of document.querySelectorAll('.srcb'))b.textContent=srcLabel()}}}

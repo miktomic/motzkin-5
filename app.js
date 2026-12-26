@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js?v=188';
-import {DICT} from './i18n.js?v=191';
+import {DICT} from './i18n.js?v=192';
 import {surround,cutU} from './surround.js?v=190';
-import {nav} from './nav.js?v=190';
+import {nav} from './nav.js?v=191';
 import {OUT as OL,outside,loadOut,dusk} from './outside.js?v=190';
 import {finishes,planting} from './look.js?v=191';
 import {PLACES,BYLEVEL,lobbyMats,build,doors,porch,porchThings,signs as plates,ground,areas as lobbyAreas} from './lobby.js?v=191';
@@ -91,7 +91,7 @@ for(const[k,on]of[['p0',x=>x<1400],['p-1',x=>x>2700]]){const P=M.plans[k];P.prim
 
 // ---------- sky
 const skyU={top:{value:new T.Color()},hor:{value:new T.Color()},sd:{value:new T.Vector3(0,1,0)},sun:{value:1},day:{value:1}};
-const dome=new T.Mesh(new T.SphereGeometry(820,32,20),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:skyU,vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 d;uniform vec3 top,hor,sd;uniform float sun,day;
+const dome=new T.Mesh(new T.SphereGeometry(820,32,20),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:skyU,vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.99999;}',fragmentShader:`varying vec3 d;uniform vec3 top,hor,sd;uniform float sun,day;
 float h(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(hor,top,pow(y,.55));vec2 p=v.xz/(y+.12)*1.3;float f=n(p)*.5+n(p*2.1+3.)*.27+n(p*4.3+7.)*.15+n(p*9.)*.08;f=smoothstep(.52,.86,f)*smoothstep(.02,.25,y);c=mix(c,mix(hor*mix(.8,1.,day),vec3(1.),.75*day),f*.75);float s=max(dot(v,sd),0.);c+=sun*(vec3(1.,.85,.6)*pow(s,60.)*.25+vec3(1.,.95,.85)*pow(s,1800.)*3.);gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>
@@ -193,7 +193,7 @@ function light(){const h=st.hour,{alt,az,v}=sunAt(h,st.season),up=alt>-.0145;
  OL.oEve.value=dolls?0:eve;OL.oDay.value=.1+.9*s;OL.oOn.value=OL.ready&&!(in_&&!over&&!GI.on.value)?1:0;{const o=over||st.far;GI.k.value.set(.04+.96*s,.035+.26*eve,o?6.5:12,o?.5:.62)};GI.o.value.z=over||dolls||st.mode==='floors'?.3:0;GI.o.value.w=in_&&!over?0:1.1;if(dolls||st.mode==='floors')GI.k.value.set(.05+.95*s,.05+.2*eve,5.4,.5);
  MAT.glow.emissiveIntensity=.7+2.6*eve;MAT.shade.emissiveIntensity=.12+.95*eve;
  const bg=dolls?getComputedStyle(document.documentElement).getPropertyValue('--bg').trim():null;dome.visible=!bg;skyU.top.value.set('#3f7fc4').lerp(night,eve);skyU.hor.value.set('#e3e9ea').lerp(new T.Color('#5b6072'),eve);skyU.hor.value.lerp(new T.Color('#f2b98a'),up?Math.max(0,.55-alt*1.6):.12);if(!dolls&&alt<.12){skyU.hor.value.lerp(new T.Color('#f0a878'),.62*dusk(alt));skyU.top.value.lerp(new T.Color('#3d5f94'),.7*dusk(alt))}skyU.sd.value.copy(v);skyU.sun.value=up?1:0;skyU.day.value=s;
- S.background=bg?new T.Color(bg):skyU.hor.value.clone();S.fog.color.copy(S.background);S.fog.near=130;S.fog.far=in_&&!over?430:st.towers?900:520;around.night(eve);around.dim(in_&&!over?.42:1);if(!st.play)envKey='';
+ S.background=bg?new T.Color(bg):skyU.hor.value.clone();S.fog.color.copy(S.background);S.fog.near=130;S.fog.far=in_&&!over?430:520;around.night(eve);around.dim(in_&&!over?.42:1);if(!st.play)envKey='';
  R.shadowMap.needsUpdate=true;$('#hrv').textContent=clock(h);$('#eveb').setAttribute('aria-pressed',String(!up));mirrorKey='';{const[a,b]=dayOf(st.season);$('#sunrs').textContent=say('{0}: sunrise {1}, sunset {2}',say(SEAS[st.season][4]),clock(a),clock(b));$('#sundir').textContent=up?say('Sun in the {0}, {1}° high',say(['north','north-east','east','south-east','south','south-west','west','north-west'][Math.round(az/RAD/45+8)%8]),Math.max(0,Math.round(alt/RAD))):say('The sun is down')}kick()}
 function aptRooms(){if(st.place)return PLACES[st.place].rooms;const p=M.plans[lvl[aptLv()].plan],z=apt().z;return p.rooms.filter(r=>r.z===z)}
 function roomsBox(inn){const b=aptRooms().filter(r=>!(inn&&st.place&&r.out)).map(r=>r.b),x0=Math.min(...b.map(a=>a[0])),y0=Math.min(...b.map(a=>a[1])),x1=Math.max(...b.map(a=>a[2])),y1=Math.max(...b.map(a=>a[3]));return{x0,y0,x1,y1,cx:(x0+x1)/2,cy:(y0+y1)/2}}
@@ -201,21 +201,13 @@ function roomsBox(inn){const b=aptRooms().filter(r=>!(inn&&st.place&&r.out)).map
 // how the last automatic framing left the camera, to tell whether the resident has moved it since
 let framed='';const aim=()=>[goal.yaw,goal.pitch,goal.dist,goal.t.x,goal.t.y,goal.t.z].join(),refit=jump=>{if(aim()===framed)frame(jump)};
 function frame(jump){const m=st.mode,port=innerWidth/innerHeight<.85;
- if(m==='building')Object.assign(goal,{yaw:port?.36:.52,pitch:port?.22:.24,dist:port?170:122}),goal.t.set(port?29:12,port?24:28,-14);
- // from the Hayun side of the plot, looking west along Motzkin Street to the towers planned at its end
- if(m==='building'&&st.towers)fitTowers();
+ if(m==='building')Object.assign(goal,{yaw:port?.36:.52,pitch:port?.22:.24,dist:port?142:122}),goal.t.set(port?25:12,port?24:28,-14);
  if(m==='floors'){const l=lvl[st.floor];goal.t.set(/^B/.test(l.id)?20:20,l.ffl*C+.5,-4);goal.dist=/^B/.test(l.id)?(port?118:66):port?88:50;goal.pitch=.95;if(port)goal.yaw=Math.PI/2+.0;else goal.yaw=0.25}
  if(m==='apt'){const b=roomsBox();const w=b.x1-b.x0,h=b.y1-b.y0;goal.t.set(b.cx*C,lvl[aptLv()].ffl*C+.6,-b.cy*C);goal.pitch=1.08;const asp=(innerWidth-(innerWidth>=900?440:0))/innerHeight;if(port){goal.yaw=Math.PI/2;goal.dist=Math.max(h*C/asp,w*C*1.15)*1.42+3}else{goal.yaw=0;goal.dist=Math.max(w*C/asp,h*C)*1.75+2}}
  if(m==='apt'||m==='floors')fit(m,port);framed=aim();
  if(jump||calm){Object.assign(orb,{yaw:goal.yaw,pitch:goal.pitch,dist:goal.dist});orb.t.copy(goal.t)}kick()}
-// far enough back for all three towers, from the ground to the roofs, in the part of the screen that is free
-function fitTowers(){const s={...orb,t:orb.t.clone()},wide=innerWidth>=900,D=$('#dock').getBoundingClientRect(),L=wide?(D.left<innerWidth/2?D.right/innerWidth+.02:.03):.03,Q=wide?(D.left<innerWidth/2?.9:D.left/innerWidth-.02):.97,top=.03,bot=wide?.8:D.top/innerHeight-.12,p=new T.Vector3;
- const X=[],Y=[];let h=0;for(const t of SUR.plan)if(t.fl){h=Math.max(h,t.top);t.parts[0][0].forEach((v,i)=>(i%2?Y:X).push(v*C))}const x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),g=-3;
- size();Object.assign(orb,{yaw:.1,pitch:.1});orb.t.set(27,40,-40);const at=(x,y)=>(place(),cam.updateMatrixWorld(),p.set(x,y,-y0).project(cam),[p.x*.5+.5,.5-p.y*.5]);
- for(let d=130;d<330;d*=1.05){orb.dist=d;for(let k=0;k<4;k++){let a=-150,b=200;for(let i=0;i<16;i++){orb.t.y=(a+b)/2;if(at(27,g+h)[1]<top)a=orb.t.y;else b=orb.t.y}a=-150;b=200;for(let i=0;i<16;i++){orb.t.x=(a+b)/2;if(at(x0,60)[0]+at(x1,60)[0]>L+Q)a=orb.t.x;else b=orb.t.x}}if(at(x0,60)[0]>=L&&at(x1,60)[0]<=Q&&at(27,g+8)[1]<=bot)break}
- Object.assign(goal,{yaw:orb.yaw,pitch:orb.pitch,dist:orb.dist});goal.t.copy(orb.t);Object.assign(orb,{yaw:s.yaw,pitch:s.pitch,dist:s.dist});orb.t.copy(s.t)}
 function fit(m,port){let B;const id=m==='apt'?aptLv():st.floor,l=lvl[id],y=l.ffl*C;if(m==='apt')B=roomsBox();else B=/^B/.test(id)?{x0:-412,x1:4377,y0:-300,y1:1155}:{x0:-220,x1:4197,y0:0,y1:785};if(m==='floors'&&port)goal.pitch=1.2;
- const s={...orb,t:orb.t.clone()},W=innerWidth,H=innerHeight,wide=W>=900,p=new T.Vector3,rtl=document.documentElement.dir==='rtl',L=wide&&!rtl?440/W:.03,Q=wide&&rtl?1-440/W:.97,top=(port||!wide?92:70)/H,bot=1-(wide?20:$('#dock').offsetHeight+16)/H;Object.assign(orb,{yaw:goal.yaw,pitch:goal.pitch});orb.t.copy(goal.t);size();
+ const s={...orb,t:orb.t.clone()},W=innerWidth,H=innerHeight,wide=W>=900,p=new T.Vector3,rtl=document.documentElement.dir==='rtl',L=wide&&!rtl?440/W:.03,Q=wide&&rtl?1-440/W:.97,top=66/H,bot=1-(wide?20:small()+16)/H;Object.assign(orb,{yaw:goal.yaw,pitch:goal.pitch});orb.t.copy(goal.t);size();
  for(let d=8;d<170;d*=1.04){orb.dist=goal.dist=d;place();cam.updateMatrixWorld();let ok=true;for(const x of[B.x0,B.x1])for(const v of[B.y0,B.y1])for(const h of[0,1.4]){p.set(x*C,y+h,-v*C).project(cam);const X=p.x*.5+.5,Y=.5-p.y*.5;if(p.z>1||X<L||X>Q||Y<top||Y>bot)ok=false}if(ok)break}
  Object.assign(orb,{yaw:s.yaw,pitch:s.pitch,dist:s.dist});orb.t.copy(s.t)}
 // yaw 0 looks from the east side (plan bottom) toward the west
@@ -232,7 +224,7 @@ const envs=new Map;let bake=null;
 const lightCam=(f)=>{const e=S.environment,tm=R.toneMapping;S.environment=envOut;R.toneMapping=T.NoToneMapping;around.detail.visible=false;f();around.detail.visible=true;R.toneMapping=tm;S.environment=e};
 const forgetEnvs=()=>{for(const e of envs.values())if(e!==envIn)e.dispose();envs.clear();bake=null;envKey=''};
 function useEnv(k,e){const old=envIn;envIn=e;envKey=k;envs.delete(k);envs.set(k,e);for(const[q,v]of envs){if(envs.size<=4)break;if(v!==e){envs.delete(q);v.dispose()}}if(old&&old!==e&&![...envs.values()].includes(old))old.dispose();S.environment=e.texture}
-function roomEnv(){if(hold){S.environment=envIn?.texture||envOut;return}const r=aptRooms().find(r=>pip(walk.x,walk.y,r.ring));if(r&&r!==walk.room){walk.room=r;if(!st.tour)$('#sub').textContent=subtitle(r)}
+function roomEnv(){if(hold){S.environment=envIn?.texture||envOut;return}const r=aptRooms().find(r=>pip(walk.x,walk.y,r.ring));if(r&&r!==walk.room){walk.room=r;if(!st.tour)here(r)}
  if(st.far||st.tour&&!r){bake=null;S.environment=envOut;return}if(envIn)S.environment=envIn.texture;if(st.tour&&envIn&&walk.room!==aptRooms()[0]){bake=null;return}const k=[st.place||st.n,st.doors,aptLv(),aptRooms().indexOf(r),st.furn,GI.on.value,st.play?'p'+Math.round(st.hour/1.5):st.hour,st.season].join();if(!r||r.out&&envIn)return;if(k===envKey){bake=null;return}
  if(envs.has(k)){bake=null;return useEnv(k,envs.get(k))}
  if(bake?.k!==k){bake={k,i:0};cube.position.set(walk.x*C,cam.position.y-.15,-walk.y*C)}
@@ -242,7 +234,7 @@ function roomEnv(){if(hold){S.environment=envIn?.texture||envOut;return}const r=
 function place(){dome.position.set(20,0,-4);if(st.mode==='walk'&&walk.out){const l=lvl[aptLv()],y=(l.ffl+walk.lift)*C,d=4.6*Math.pow(1.62,(walk.z-OUT)*2),p=Math.max(.5,Math.min(1.45,.95-walk.pitch*.6)),cp=Math.cos(p);man.position.set(walk.x*C,y,-walk.y*C);man.rotation.y=walk.face??walk.yaw;const sw=Math.sin(walk.phase)*(walk.go||0)*.55;man.legs[0].rotation.z=sw;man.legs[1].rotation.z=-sw;man.arms[0].rotation.z=-sw*.8;man.arms[1].rotation.z=sw*.8;
   const t=new T.Vector3(walk.x*C,y+.9,-walk.y*C);cam.position.set(t.x-Math.cos(walk.yaw)*cp*d,t.y+Math.sin(p)*d,t.z+Math.sin(walk.yaw)*cp*d);cam.lookAt(t);S.environment=envOut}
  else if(st.mode==='walk'){const l=lvl[aptLv()];cam.position.set(walk.x*C,(N.tourEye()??l.ffl+walk.lift+160)*C+N.rise(),-walk.y*C);const cp=Math.cos(walk.pitch);cam.lookAt(cam.position.x+Math.cos(walk.yaw)*cp,cam.position.y+Math.sin(walk.pitch),cam.position.z-Math.sin(walk.yaw)*cp);cam.updateMatrixWorld();roomEnv()}
- else{S.environment=envOut;const c=Math.cos(orb.pitch);const off=$('#dock').offsetHeight/innerHeight;cam.position.set(orb.t.x+Math.sin(orb.yaw)*c*orb.dist,orb.t.y+Math.sin(orb.pitch)*orb.dist,orb.t.z+Math.cos(orb.yaw)*c*orb.dist);cam.lookAt(orb.t);void off}}
+ else{S.environment=envOut;const c=Math.cos(orb.pitch);cam.position.set(orb.t.x+Math.sin(orb.yaw)*c*orb.dist,orb.t.y+Math.sin(orb.pitch)*orb.dist,orb.t.z+Math.cos(orb.yaw)*c*orb.dist);cam.lookAt(orb.t)}}
 const pip=(x,y,r)=>{let c=false;for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)if(r[i+1]>y!==r[j+1]>y&&x<(r[j]-r[i])*(y-r[i+1])/(r[j+1]-r[i+1])+r[i])c=!c;return c};
 const inP=(x,y,P)=>pip(x,y,P[0])&&!P.slice(1).some(h=>pip(x,y,h));
 const rise=()=>st.place?ground(st.place,walk.x,walk.y):aptLv()==='G'&&walk.x>2531?35:0;
@@ -251,22 +243,24 @@ const floorOf=()=>st.place?lobbyAreas(st.place,st.furn,st.doors):M.plans[lvl[apt
 const free=(x,y)=>floorOf().some(P=>inP(x,y,P));
 function ray(x,y,a){let d=0;while(d<600&&free(x+Math.cos(a)*d,y+Math.sin(a)*d))d+=12;return d}
 const spots=new Map;
-function goRoom(r){if(r.spot){const[x,y,a,t=-.05]=r.spot;Object.assign(walk,{x,y,yaw:a,face:a,pitch:t,to:null,room:r});halt();walk.lift=rise();$('#sub').textContent=subtitle(r);crossed(0);return kick()}
+function goRoom(r){if(r.spot){const[x,y,a,t=-.05]=r.spot;Object.assign(walk,{x,y,yaw:a,face:a,pitch:t,to:null,room:r});halt();walk.lift=rise();here(r);crossed(0);return kick()}
  const key=[aptLv(),st.n,aptRooms().indexOf(r),st.furn].join();let best=spots.get(key)||null;const[x0,y0,x1,y1]=r.b,look=!r.out&&r.labs.length<2&&r.a<16;const mx=(x0+x1)/2,my=(y0+y1)/2;const near=floorOf()[0];
  if(!best)for(let x=x0+15;x<x1;x+=24)for(let y=y0+15;y<y1;y+=24)if(pip(x,y,r.ring)&&inP(x,y,near)){let m=1e9,far=0,fa=0,s=0,av=0;for(let i=0;i<16;i++){const a=i*Math.PI/8,d=ray(x,y,a);av+=Math.min(d,600)/16;m=Math.min(m,d);if(d>far){far=d;fa=a}}s=Math.min(m,45)+av*.5+Math.min(far,500)*.12;if(look){s=Math.hypot(x-mx,y-my)+Math.min(m,24)*2;fa=Math.atan2(my-y,mx-x)}if(!best||s>best.s)best={s,x,y,a:fa}}
  if(!best)for(const P of[near])for(let x=x0-40;x<x1+40;x+=15)for(let y=y0-40;y<y1+40;y+=15)if(inP(x,y,P)){const d=Math.hypot(x-(x0+x1)/2,y-(y0+y1)/2);if(!best||-d>best.s)best={s:-d,x,y,a:Math.atan2((y0+y1)/2-y,(x0+x1)/2-x)}}
- if(best){spots.set(key,best);walk.x=best.x;walk.y=best.y;walk.yaw=r.out?(apt().z==='N'?.35:apt().z==='S'?Math.PI-.35:Math.PI/2):best.a;walk.pitch=look?-.24:-.06;walk.face=walk.yaw;walk.to=null;halt();walk.lift=rise();walk.room=r;$('#sub').textContent=subtitle(r)}kick()}
+ if(best){spots.set(key,best);walk.x=best.x;walk.y=best.y;walk.yaw=r.out?(apt().z==='N'?.35:apt().z==='S'?Math.PI-.35:Math.PI/2):best.a;walk.pitch=look?-.24:-.06;walk.face=walk.yaw;walk.to=null;halt();walk.lift=rise();walk.room=r;here(r)}kick()}
 // in or out of a street entrance: the light changes at the door
 function crossed(m){if(!st.place||st.mode!=='walk'||walk.out||st.tour)return;const P=PLACES[st.place];if(st.far?!P.out(walk.x,walk.y,-m):P.out(walk.x,walk.y,m))rebuild()}
 const rname=r=>r.labs.length>1?'Living room and kitchen':r.labs[0][0];
-const subtitle=r=>st.place?say(PLACES[st.place].name)+', '+say(rname(r)).toLowerCase()+(r.out?'':', '+m2(r.a)):say('Apartment {0}, {1}, {2}',st.n,say(rname(r)).toLowerCase(),m2(r.a));
+const subtitle=r=>say(rname(r))+(st.place&&r.out?'':', '+m2(r.a));
+// the room someone is in: its name under the small map, and its button marked
+function here(r){$('#sub').textContent=subtitle(r);const s=$('#ctx .scroll');let was=false;for(const b of s?.querySelectorAll('[data-room]')||[]){const on=aptRooms()[b.dataset.room]===r;if(on&&b.getAttribute('aria-pressed')!=='true')was=true;b.setAttribute('aria-pressed',on)}if(was)centre(s)}
+// bring the marked button of a row that scrolls sideways into its middle
+function centre(s){const o=s.querySelector('[aria-pressed=true]');if(!o)return;const p=o.getBoundingClientRect(),q=s.getBoundingClientRect();s.scrollLeft+=p.left+p.width/2-q.left-q.width/2}
 // ---------- labels
 const CITY='https://petah-tikva.maps.arcgis.com/apps/webappviewer/index.html?id=df50790c6276416aa8eecce1ac156f9b';
 const LB=$('#labels');let lbs=[];
 function labels(){LB.textContent='';lbs=[];const add=(t,s,x,y,z,p)=>{const e=el('div',{className:'lb'},t);if(s)e.append(el('small',{textContent:s}));LB.append(e);lbs.push({e,to:null,v:new T.Vector3(x*C,z*C,-y*C),p,w:e.offsetWidth,h:e.offsetHeight})};
- if(st.mode==='building'&&!st.tour){for(const t of SUR.plan||[])if(t.fl){const f=t.parts[0][0],n=f.length/2;let x=0,y=0;for(let i=0;i<f.length;i+=2){x+=f[i]/n;y+=f[i+1]/n}add(say('Planned: {0} floors',t.fl),say('up to {0} m',t.top),x,y,4800,t.top)}
-  // the neighbour's label sits in front of our building, so until an apartment is picked only ours has one
-  if(fresh()){add(say('Motzkin 5'),say('our building'),2000,400,TOP,1e4);lbs[lbs.length-1].e.classList.add('me')}else add(say('Planned: {0} floors',8),say('Motzkin 7, size approximate'),3065,2000,1500,200)}
+ if(st.mode==='building'&&!st.tour){if(fresh()){add(say('Motzkin 5'),say('our building'),2000,400,TOP,1e4);lbs[lbs.length-1].e.classList.add('me')}}
  // over the door while someone is outside, so it is clear where to go
  if(st.mode==='walk'&&st.place&&st.far&&!walk.out&&!st.tour){const[,y]=PLACES[st.place].way;add(say('Walk in'),say('Tap here'),st.place==='H'?220:3720,y,lvl[aptLv()].ffl+285,1e4);Object.assign(lbs[lbs.length-1],{to:walkIn}).e.classList.add('me')}
  if(st.mode==='apt'){const f=lvl[aptLv()].ffl;for(const r of aptRooms()){const c=[(r.b[0]+r.b[2])/2,(r.b[1]+r.b[3])/2],big=r.labs.length>1;const lx=big?r.labs.find(l=>/Living/.test(l[0])):null;const sz=big||r.out||!rect(r)?m2(r.a):dims(r.b);add(say(rname(r)),sz,big?c[0]+60:lx?lx[2]:c[0],big?lx[3]-20:c[1],f+90,r.a)}}
@@ -274,14 +268,14 @@ function labels(){LB.textContent='';lbs=[];const add=(t,s,x,y,z,p)=>{const e=el(
 const rect=r=>r.a*1e4/((r.b[2]-r.b[0])*(r.b[3]-r.b[1]))>.88;
 // an apartment that is only shown because none was picked does not count
 function picked(){return!!st.n&&!st.auto}
-const fresh=()=>st.mode==='building'&&!st.tour&&!st.towers&&!picked();
+const fresh=()=>st.mode==='building'&&!st.tour&&!picked();
 const TOP=Math.max(...M.levels.map(l=>l.ceil))+330;
 const tv=new T.Vector3;
-function putLabels(){const W=innerWidth,H=innerHeight,done=(fly?['#head']:['#head','#sunb','#eveb','#lang','#zin','#zout']).map(q=>$(q).getBoundingClientRect()).map(q=>[q.left,q.top,q.right,q.bottom]);for(const l of[...lbs].sort((a,b)=>b.p-a.p)){tv.copy(l.v).project(cam);const x=(tv.x*.5+.5)*W,y=(-tv.y*.5+.5)*H-(shift()*H);let ok=tv.z<1&&x>0&&x<W;const X=Math.max(l.w/2+8,Math.min(W-l.w/2-8,x)),b=[X-l.w/2,y-l.h/2,X+l.w/2,y+l.h/2];if(done.some(d=>b[0]<d[2]&&b[2]>d[0]&&b[1]<d[3]&&b[3]>d[1]))ok=false;l.e.style.visibility=ok?'visible':'hidden';if(ok){done.push(b);l.e.style.transform=`translate(${b[0].toFixed(1)}px,${b[1].toFixed(1)}px)`}}}
+function putLabels(){const W=innerWidth,H=innerHeight,done=(fly?[]:['#sunb','#langb','#zin','#zout']).map(q=>$(q).getBoundingClientRect()).map(q=>[q.left,q.top,q.right,q.bottom]);for(const l of[...lbs].sort((a,b)=>b.p-a.p)){tv.copy(l.v).project(cam);const x=(tv.x*.5+.5)*W,y=(-tv.y*.5+.5)*H-(shift()*H);let ok=tv.z<1&&x>0&&x<W;const X=Math.max(l.w/2+8,Math.min(W-l.w/2-8,x)),b=[X-l.w/2,y-l.h/2,X+l.w/2,y+l.h/2];if(done.some(d=>b[0]<d[2]&&b[2]>d[0]&&b[1]<d[3]&&b[3]>d[1]))ok=false;l.e.style.visibility=ok?'visible':'hidden';if(ok){done.push(b);l.e.style.transform=`translate(${b[0].toFixed(1)}px,${b[1].toFixed(1)}px)`}}}
 const shift=()=>0;
 // ---------- interface
 const btn=(t,f,o={})=>el('button',{className:'btn'+(o.p?' p':''),textContent:t,onclick:f,...(o.on!==undefined?{'aria-pressed':String(o.on)}:{}),...(o.l?{'aria-label':o.l}:{})});
-function chooser(){const s=el('select',{className:'btn','aria-label':say('Choose an apartment')}),n0=st.auto?null:st.n;if(!n0)s.append(el('option',{value:'',textContent:say('Choose an apartment'),selected:true,disabled:true}));for(const a of APT)if(a)s.append(el('option',{value:a.n,textContent:say('Apartment {0}: {1}',a.n,`${a.lv.length>1?say('floors 9–10'):lname(a.lv[0])}, ${say(a.z==='N'?'Motzkin':a.z==='S'?'Hayun':'middle')}`),selected:a.n===n0&&!st.place}));s.append(el('optgroup',{label:say('Street entrances')},...Object.values(PLACES).map(p=>el('option',{value:p.id,textContent:say(p.name),selected:st.place===p.id}))));let hand=false;s.onpointerdown=()=>{hand=true};s.onkeydown=()=>{hand=false};s.onchange=()=>{if(PLACES[s.value])return enter(s.value);const n=+s.value,byHand=hand;go({n,lv:null,place:null},()=>{st.n=n;st.auto=false;st.place=null;st.lv=null;st.sel=true;if(st.mode==='floors')st.floor=apt().lv[0];rebuild();if(st.mode==='walk'){goRoom(aptRooms()[0]);if(byHand)canvas.focus({preventScroll:true})}else if(st.mode!=='building')frame()})};return s}
+function chooser(){const s=el('select',{className:'btn','aria-label':say('Choose an apartment')}),n0=st.auto?null:st.n;if(!n0)s.append(el('option',{value:'',textContent:say(fresh()&&compact()?'Pick an apartment':'Choose an apartment'),selected:true,disabled:true}));for(const a of APT)if(a)s.append(el('option',{value:a.n,textContent:say('Apartment {0}: {1}',a.n,`${a.lv.length>1?say('floors 9–10'):lname(a.lv[0])}, ${say(a.z==='N'?'Motzkin':a.z==='S'?'Hayun':'middle')}`),selected:a.n===n0&&!st.place}));s.append(el('optgroup',{label:say('Street entrances')},...Object.values(PLACES).map(p=>el('option',{value:p.id,textContent:say(p.name),selected:st.place===p.id}))));let hand=false;s.onpointerdown=()=>{hand=true};s.onkeydown=()=>{hand=false};s.onchange=()=>{if(PLACES[s.value])return enter(s.value);const n=+s.value,byHand=hand;go({n,lv:null,place:null},()=>{st.n=n;st.auto=false;st.place=null;st.lv=null;st.sel=true;if(st.mode==='floors')st.floor=apt().lv[0];rebuild();if(st.mode==='walk'){goRoom(aptRooms()[0]);if(byHand)canvas.focus({preventScroll:true})}else if(st.mode!=='building')frame()})};return s}
 const furnB=()=>btn(say('Furniture'),()=>go({furn:!st.furn},()=>{st.furn=!st.furn;const w={...walk};rebuild();Object.assign(walk,w);if(st.mode==='walk'&&!free(walk.x,walk.y))goRoom(aptRooms().find(r=>pip(walk.x,walk.y,r.ring))||aptRooms()[0])}),{on:st.furn,l:say('Show furniture')});
 const cutB=()=>btn(say('Full walls'),()=>go({cut:!st.cut},()=>{st.cut=!st.cut;rebuild()}),{on:!st.cut,l:say('Show walls at full height')});
 const enter=p=>open('walk',{place:p});
@@ -291,37 +285,52 @@ const mailB=()=>btn(say('Mailboxes'),()=>go({furn:true},()=>{st.furn=true;lookAt
 const doorsB=()=>btn(say('Cupboards'),()=>{st.doors=!st.doors;const w={...walk};if(st.doors&&(walk.room===aptRooms()[0]||walk.room?.out)&&!walk.out)return lookAt(PLACES[st.place].cups);rebuild();Object.assign(walk,w);if(!free(walk.x,walk.y))goRoom(walk.room)},{on:st.doors,l:say('Open the cupboard doors')});
 const entranceB=p=>btn(say(PLACES[p].name),()=>enter(p),{l:say('Walk into: {0}',say(PLACES[p].name))});
 // the apartments of one floor, from the Motzkin Street side to the Hayun Street side
-function onFloor(id,f,on){const r=el('div',{className:'row',role:'group'});r.setAttribute('aria-label',say('Choose an apartment'));for(const[z,n]of Object.entries(lvl[id].apts)){const b=btn(say('Apt {0}',n),()=>f(n),{...(on===undefined?{}:{on:n===on}),l:say('Apartment {0}: {1}',n,say(side[z]))});b.style.flex='1';r.append(b)}return r}
+function onFloor(id,f,on){const r=el('div',{className:'row',role:'group'});r.setAttribute('aria-label',say('Choose an apartment'));for(const[z,n]of Object.entries(lvl[id].apts)){const b=btn(say('Apt {0}',n),()=>f(n),{...(on===undefined?{}:{on:n===on}),l:say('Apartment {0}: {1}',n,say(side[z]))});b.style.flex='1 0 auto';r.append(b)}return r}
 // the garage is its own page: spots, driving in and out, the walk to the elevators. It ranks the spots for the apartment someone picked,
 // but not for the one shown only because nothing was picked yet (st.auto)
 const garageB=(t,floor)=>{const q=new URLSearchParams;if(st.n&&!st.auto)q.set('apt',st.n);if(floor)q.set('floor',floor);return el('a',{className:'btn',href:'garage/'+(String(q)&&'?'+q),textContent:t})};
 function facts(){const a=apt(),p=el('p',{className:'facts'});const t=a.lv.map(id=>M.area[lvl[id].plan][a.z]),tot=t.reduce((s,q)=>s+q[0],0),bal=t.reduce((s,q)=>s+q[2],0);p.append(el('b',{textContent:m2(tot)}),say(' with walls, '),el('b',{textContent:m2(bal)}),say(a.n===2?' garden terrace':a.lv.length>1&&a.z!=='M'?' roof terrace':' balcony'));return p}
 // a walk into an entrance starts on the street, an apartment in its first room
 const firstRoom=()=>aptRooms().find(r=>r.street)||aptRooms()[0];
-function setMode(m){N.leave();st.towers=false;const was=st.mode;if(m!=='walk')st.place=null;if(!st.place&&!st.n&&(m==='apt'||m==='walk')){st.n=1;st.auto=true}st.mode=m;if(m==='walk'){if(st.place){const r=firstRoom(),[x,y,a]=r.spot;Object.assign(walk,{x,y,yaw:a,room:r})}else st.lv=aptLv();walk.z=walk.gz=0}walk.out=false;rebuild();if(m==='walk'){goRoom(firstRoom())}else frame(was==='walk');}
+function setMode(m){N.leave();const was=st.mode;if(m!=='walk')st.place=null;if(!st.place&&!st.n&&(m==='apt'||m==='walk')){st.n=1;st.auto=true}st.mode=m;if(m==='walk'){if(st.place){const r=firstRoom(),[x,y,a]=r.spot;Object.assign(walk,{x,y,yaw:a,room:r})}else st.lv=aptLv();walk.z=walk.gz=0}walk.out=false;rebuild();if(m==='walk'){goRoom(firstRoom())}else frame(was==='walk');}
 // the floors view opens on the floor someone is on, so read it before the entrance is let go
 const open=(m,change={})=>{change={place:null,...(m==='floors'&&st.mode!=='floors'&&(st.place||st.n)?{floor:aptLv()}:{}),...change};go({mode:m,...change},()=>{Object.assign(st,change);setMode(m)})};
-function ui(){const X=$('#ctx'),F=document.activeElement,had=X.contains(F)?[F.tagName,F.getAttribute('aria-label')||(F.tagName==='BUTTON'?F.textContent:''),[...X.querySelectorAll('button,select')].indexOf(F)]:null;X.textContent='';const m=st.mode,a=apt();for(const b of $('#tabs').children)b.setAttribute('aria-pressed',b.dataset.m===m);N.address();$('#joy').hidden=m!=='walk'||st.view||!!st.tour;$('#zoom').hidden=st.view||!!st.tour;$('#sunb').hidden=$('#eveb').hidden=m==='apt'||!!st.tour;if(m==='apt'||st.tour){$('#sun').hidden=true;$('#sunb').setAttribute('aria-expanded','false');play(false)}
- $('#sub').textContent=m==='building'?say('Tap an apartment to select it'):m==='floors'?(st.floor==='B1'?say('Basement 1 and the Motzkin St lobby'):st.floor==='G'?say('Ground floor, level with Hayun St'):fname(st.floor)):m==='walk'&&aptRooms().includes(walk.room)?subtitle(walk.room):st.place?say(a.name):say('Apartment {0}: {1}',a.n,where(a));
- if(st.tour)N.tourUI(X);else if(st.view)N.viewUI(X);
- else if(m==='building')X.append(...(fresh()?[el('div',{className:'pickme'},el('h2',{textContent:say('Pick an apartment')}),el('p',{textContent:say('Tap it on the building or choose it here.')}))]:[]),el('div',{className:'row'+(fresh()?' first':'')},chooser(),...(picked()?[btn(say('Go in'),()=>open('walk'),{p:1})]:[])),...(picked()?[facts()]:[]),el('div',{className:fresh()?'scroll':'row wrap'},N.tourB(),entranceB('M'),entranceB('H'),garageB(say('Parking garage')),...(SUR.plan?[btn(say('Planned towers'),()=>{st.towers=!st.towers;light();labels();ui();frame()},{on:!!st.towers,l:say('Show the towers planned at the end of Motzkin Street')})]:[])),el('p',{className:'credit',textContent:say(st.towers?'Light blue towers are approved but not built.':'Finishes and planting are illustrative until the builder confirms them. Nearby buildings are approximate. Light blue towers are approved but not built.')}),el('div',{className:'row cr'},N.sourcesB(),el('p',{className:'credit',dir:'ltr'},el('a',{href:'https://www.openstreetmap.org/copyright',target:'_blank',rel:'noopener',textContent:'© OpenStreetMap'}),', Overture Maps, ',el('a',{href:CITY,target:'_blank',rel:'noopener',textContent:say('Petah Tikva Municipality')}))));
- if(m==='floors'){const s=el('div',{className:'scroll'});for(const l of[...M.levels])s.append(btn({B3:ltr('−3'),B2:ltr('−2'),B1:ltr('−1'),G:say('Ground'),R:say('Roof')}[l.id]||l.id,()=>go({floor:l.id},()=>{st.floor=l.id;const nn=st.n&&Object.entries(l.apts).find(([z])=>z===apt().z);if(nn){st.n=nn[1];st.lv=l.id}rebuild();frame()}),{on:l.id===st.floor,l:fname(l.id)}));X.append(s);requestAnimationFrame(()=>{const o=s.querySelector('[aria-pressed=true]');if(o){const p=o.getBoundingClientRect(),q=s.getBoundingClientRect();s.scrollLeft+=p.left+p.width/2-q.left-q.width/2}});
-   if(BYLEVEL[st.floor])X.append(el('div',{className:'row'},entranceB(BYLEVEL[st.floor])));
-   if(/^B/.test(st.floor))X.append(el('div',{className:'row'},garageB(say('Parking spots and driving in'),'-'+st.floor[1])));
-   if(!/^[BR]/.test(st.floor))X.append(onFloor(st.floor,n=>{st.sel=true;st.auto=false;open('apt',{n,lv:st.floor})}),el('div',{className:'row'},furnB(),cutB()))}
- if((m==='apt'||m==='walk')&&!st.tour&&!st.view){X.append(el('div',{className:'row'},chooser(),furnB(),N.shareB()));
-  if(m==='apt'){if(innerWidth>=700)X.append(facts());const r=el('div',{className:'scroll'},cutB(),btn(say('Room sizes'),sizes));X.append(r);if(a.lv.length>1)for(const i of a.lv)r.append(btn(say('Floor {0}',i),()=>go({lv:i},()=>{st.lv=i;rebuild();frame()}),{on:i===aptLv()}))}
-  else{const s=el('div',{className:'scroll'},st.place?doorsB():N.viewB());if(a.lv.length>1)for(const i of a.lv)if(i!==aptLv())s.append(btn(say(i==='10'?'Stairs up':'Stairs down'),()=>go({lv:i},()=>{st.lv=i;rebuild();goRoom(aptRooms()[0])}),{p:1}));const cnt={};for(const r of aptRooms()){const n=say(rname(r));cnt[n]=(cnt[n]||0)+1;s.append(btn(n+(cnt[n]>1?' '+cnt[n]:''),()=>goRoom(r)));if(st.place&&r===aptRooms()[0])s.append(mailB())}X.append(s);if(st.place)X.append(el('p',{className:'credit',textContent:say('The plans show the rooms, cupboards, bins and bicycles. The mailboxes, their position and the equipment are illustrative.')}))}}
- if(had){const c=[...X.querySelectorAll('button,select')],k=c.find(e=>e.tagName===had[0]&&had[1]&&(e.getAttribute('aria-label')||e.textContent)===had[1])||(X.dataset.m===m?c[Math.min(had[2],c.length-1)]:$('#tabs [aria-pressed=true]'));k?.focus({preventScroll:true})}X.dataset.m=m;
+// On phones, and in short windows, the menu keeps one row of controls above the view buttons; the rest opens with the arrow.
+const compact=()=>innerWidth<900||innerHeight<=480;let more=!compact(),wasCompact=compact(),shownFor='';
+// the height of the closed menu: opening it covers the picture for a moment and does not move it
+const small=()=>$('#dock').offsetHeight-(compact()?$('#extra').offsetHeight:0);
+$('#more').onclick=()=>{more=!more;ui()};
+const mapCredit=()=>el('p',{className:'credit',dir:'ltr'},el('a',{href:'https://www.openstreetmap.org/copyright',target:'_blank',rel:'noopener',textContent:'© OpenStreetMap'}),', Overture Maps, ',el('a',{href:CITY,target:'_blank',rel:'noopener',textContent:say('Petah Tikva Municipality')}));
+function ui(){const X=$('#ctx'),E=$('#extra'),all=()=>[...X.querySelectorAll('button,select,a'),...E.querySelectorAll('button,select,a')],F=document.activeElement,had=X.contains(F)||E.contains(F)?[F.tagName,F.getAttribute('aria-label')||(F.tagName==='SELECT'?'':F.textContent),all().indexOf(F)]:null;
+ const m=st.mode,a=apt(),phone=compact(),now=[m,st.place,!!st.view,!!st.tour].join();if(now!==shownFor){shownFor=now;if(phone)more=false}
+ X.textContent=E.textContent='';for(const b of $('#tabs').children)b.setAttribute('aria-pressed',b.dataset.m===m);N.address();$('#joy').hidden=m!=='walk'||st.view||!!st.tour;$('#zoom').hidden=st.view||!!st.tour;$('#sunb').hidden=m==='apt'||!!st.tour;if(m==='apt'||st.tour)sunPanel(false);
+ $('#place').hidden=m!=='walk';if(m==='walk')$('#sub').textContent=aptRooms().includes(walk.room)?subtitle(walk.room):'';
+ const row=(...k)=>el('div',{className:'row'},...k),wrap=(...k)=>el('div',{className:'row wrap'},...k),scroll=(...k)=>el('div',{className:'scroll'},...k);
+ if(st.tour)N.tourUI(X);else if(st.view)N.viewUI(X,E);
+ else if(m==='building'){if(fresh()&&!phone)X.append(el('div',{className:'pickme'},el('h2',{textContent:say('Pick an apartment')}),el('p',{textContent:say('Tap it on the building or choose it here.')})));
+  X.append(el('div',{className:'row'+(fresh()?' first':'')},chooser(),...(picked()?[btn(say('Go in'),()=>open('walk'),{p:1})]:[])));if(picked())E.append(facts());
+  E.append(wrap(N.tourB(),entranceB('M'),entranceB('H'),garageB(say('Parking garage'))),el('p',{className:'credit',textContent:say('Finishes and planting are illustrative until the builder confirms them.')}),el('div',{className:'row cr'},N.sourcesB(),mapCredit()));
+  // the map data must be credited where it shows, so on a phone this small line stays while the menu is closed
+  if(phone){const c=mapCredit();c.classList.add('over');X.append(c)}}
+ else if(m==='floors'){const s=scroll();for(const l of[...M.levels])s.append(btn({B3:ltr('−3'),B2:ltr('−2'),B1:ltr('−1'),G:say('Ground'),R:say('Roof')}[l.id]||l.id,()=>go({floor:l.id},()=>{st.floor=l.id;const nn=st.n&&Object.entries(l.apts).find(([z])=>z===apt().z);if(nn){st.n=nn[1];st.lv=l.id}rebuild();frame()}),{on:l.id===st.floor,l:fname(l.id)}));X.append(s);requestAnimationFrame(()=>centre(s));
+  if(st.floor==='B1'||st.floor==='G')E.append(el('p',{className:'facts',textContent:say(st.floor==='G'?'Ground floor, level with Hayun St':'Basement 1 and the Motzkin St lobby')}));
+  if(!/^[BR]/.test(st.floor))E.append(onFloor(st.floor,n=>{st.sel=true;st.auto=false;open('apt',{n,lv:st.floor})}));
+  const k=[];if(BYLEVEL[st.floor])k.push(entranceB(BYLEVEL[st.floor]));if(/^B/.test(st.floor))k.push(garageB(say('Parking spots and driving in'),'-'+st.floor[1]));if(!/^[BR]/.test(st.floor))k.push(furnB(),cutB());if(k.length)E.append(wrap(...k))}
+ else if(m==='apt'){X.append(row(chooser(),btn(say('Room sizes'),sizes)));const r=wrap(furnB(),cutB());if(a.lv.length>1)for(const i of a.lv)r.append(btn(say('Floor {0}',i),()=>go({lv:i},()=>{st.lv=i;rebuild();frame()}),{on:i===aptLv()}));const f=row(facts(),N.shareB());f.classList.add('ends');E.append(f,r)}
+ else{const s=scroll();if(a.lv?.length>1&&!st.place)for(const i of a.lv)if(i!==aptLv())s.append(btn(say(i==='10'?'Stairs up':'Stairs down'),()=>go({lv:i},()=>{st.lv=i;rebuild();goRoom(aptRooms()[0])}),{p:1}));const cnt={};aptRooms().forEach((r,i)=>{const n=say(rname(r));cnt[n]=(cnt[n]||0)+1;const b=btn(n+(cnt[n]>1?' '+cnt[n]:''),()=>goRoom(r),{on:r===walk.room});b.dataset.room=i;s.append(b)});X.append(s);requestAnimationFrame(()=>centre(s));
+  E.append(row(chooser(),N.shareB()),wrap(furnB(),...(st.place?[doorsB(),mailB()]:[N.viewB()])));if(st.place)E.append(el('p',{className:'credit',textContent:say('The plans show the rooms, cupboards, bins and bicycles. The mailboxes, their position and the equipment are illustrative.')}))}
+ const extra=E.childNodes.length>0;E.hidden=!more||!extra;$('#more').hidden=!extra;$('#more').setAttribute('aria-expanded',String(more));$('#dock').classList.toggle('more',more&&extra);
+ if(had){const c=all().filter(e=>e.offsetParent),k=c.find(e=>e.tagName===had[0]&&(e.getAttribute('aria-label')||(e.tagName==='SELECT'?'':e.textContent))===had[1])||(X.dataset.m===m?c[Math.min(had[2],c.length-1)]:$('#tabs [aria-pressed=true]'));k?.focus({preventScroll:true})}X.dataset.m=m;
  document.documentElement.style.setProperty('--dockh',$('#dock').offsetHeight+'px')}
 let back=null;
 function sheet(title,...k){back=document.activeElement;for(const e of behind())e.inert=true;const c=$('#shc');c.textContent='';const x=btn(say('Close'),close_);c.append(el('div',{className:'shx'},el('h2',{id:'sht',textContent:title}),x),...k);$('#sheet').hidden=false;c.scrollTop=0;x.focus()}
 const behind=()=>[canvas,$('#top'),$('#joy'),$('#zoom'),$('#dock')];
 function close_(){if($('#sheet').hidden)return;$('#sheet').hidden=true;for(const e of behind())e.inert=false;back?.focus?.()}
-$('#sheet').onclick=e=>{if(e.target.id==='sheet')close_()};addEventListener('keydown',e=>{if(e.key==='Escape')close_()});
+$('#sheet').onclick=e=>{if(e.target.id==='sheet')close_()};addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#sheet').hidden)close_();else if(!$('#sun').hidden){const f=$('#sun').contains(document.activeElement);sunPanel(false);light();if(f)$('#sunb').focus()}});
 function sizes(){const a=apt(),t=el('table',{},el('tr',{},...['Room','Size','Area'].map(h=>el('th',{textContent:say(h)}))));for(const id of a.lv){const p=M.plans[lvl[id].plan];if(a.lv.length>1)t.append(el('tr',{},el('th',{colSpan:3,textContent:say('Floor {0}',id)})));for(const r of p.rooms.filter(r=>r.z===a.z))t.append(el('tr',{},el('td',{textContent:say(rname(r))}),el('td',{textContent:r.out||!rect(r)?say('irregular'):dims(r.b,2)}),el('td',{textContent:m2(r.a)})))}
  sheet(say('Apartment {0}',a.n),facts(),t,el('p',{textContent:say('Measured between unfinished walls in the drawings. Ceiling height is {0}, before any lowered ceilings.',say(a.lv[0]==='9'?'2.70 m on floor 9 and 2.67 m on floor 10':a.lv[0]==='G'?'2.70 m or more':'2.67 m'))}))}
-$('#sunb').onclick=()=>{const s=$('#sun');s.hidden=!s.hidden;$('#sunb').setAttribute('aria-expanded',String(!s.hidden));if(s.hidden)play(false);light()};
+function sunPanel(on){$('#sun').hidden=!on;$('#sunb').setAttribute('aria-expanded',String(on));if(!on)play(false)}
+$('#sunb').onclick=()=>{sunPanel($('#sun').hidden);light()};
 $('#eveb').onclick=()=>{play(false);const[,b]=dayOf(st.season);st.hour=$('#eveb').getAttribute('aria-pressed')==='true'?9.5:b+.75;$('#hr').value=st.hour;light()};
 $('#hr').oninput=e=>{play(false);st.hour=+e.target.value;light()};
 function play(on){if(on===st.play)return;st.play=on;const b=$('#play');b.textContent=say(on?'Stop':'Play the day');b.setAttribute('aria-pressed',String(on));$('#sun').classList.toggle('playing',on);if(on){const[a,z]=dayOf(st.season);if(st.hour>z-.1||st.hour<a-.5)st.hour=a-.3}else envKey='';kick()}
@@ -342,8 +351,8 @@ canvas.addEventListener('wheel',e=>{e.preventDefault();if(st.tour||st.view)retur
  // or entering the view from above takes a new scroll after a pause
  if(walk.go)return;const fresh=e.timeStamp-wheelAt>250;wheelAt=e.timeStamp;if(fresh)wheelIn=walk.gz<OUT;const f=Math.exp(e.deltaY*(wheelIn?.0006:.0012)),z=walk.gz+Math.log2(f)*1.15;
  if(wheelIn?z>1&&walk.gz<.999:z<OUT&&walk.gz>OUT+.001){walk.gz=wheelIn?1-1e-4:OUT;kick()}else if((wheelIn?z>1:z<OUT)&&!fresh){}else zoom(f)},{passive:false});let wheelAt=0,wheelIn=true;
-function zoom(f){if(st.tour||st.view)return;if(st.mode==='walk'){let z=walk.gz+Math.log2(f)*1.15;if(z>1&&walk.gz<=1)z=OUT+.12;else if(z<OUT&&walk.gz>=OUT)z=.72;walk.gz=Math.max(-1,Math.min(OUT+1.75,z));kick();return}orb.dist=goal.dist=Math.max(4,Math.min(st.towers?340:170,orb.dist*f));kick()}
-function pan(dx,dy){const s=orb.dist*.0011*(st.mode==='building'?1:1),r=new T.Vector3(1,0,0).applyQuaternion(cam.quaternion),u=st.mode==='building'?new T.Vector3(0,1,0):new T.Vector3(-Math.sin(orb.yaw),0,-Math.cos(orb.yaw));orb.t.addScaledVector(r,-dx*s).addScaledVector(u,dy*s);const f=st.towers?90:0;orb.t.x=Math.max(-15-f,Math.min(55+f,orb.t.x));orb.t.z=Math.max(-25-f,Math.min(18,orb.t.z));orb.t.y=Math.max(-10,Math.min(40+f,orb.t.y));goal.t.copy(orb.t);kick()}
+function zoom(f){if(st.tour||st.view)return;if(st.mode==='walk'){let z=walk.gz+Math.log2(f)*1.15;if(z>1&&walk.gz<=1)z=OUT+.12;else if(z<OUT&&walk.gz>=OUT)z=.72;walk.gz=Math.max(-1,Math.min(OUT+1.75,z));kick();return}orb.dist=goal.dist=Math.max(4,Math.min(170,orb.dist*f));kick()}
+function pan(dx,dy){const s=orb.dist*.0011*(st.mode==='building'?1:1),r=new T.Vector3(1,0,0).applyQuaternion(cam.quaternion),u=st.mode==='building'?new T.Vector3(0,1,0):new T.Vector3(-Math.sin(orb.yaw),0,-Math.cos(orb.yaw));orb.t.addScaledVector(r,-dx*s).addScaledVector(u,dy*s);orb.t.x=Math.max(-15,Math.min(55,orb.t.x));orb.t.z=Math.max(-25,Math.min(18,orb.t.z));orb.t.y=Math.max(-10,Math.min(40,orb.t.y));goal.t.copy(orb.t);kick()}
 const rc=new T.Raycaster;
 // through the front door in a straight line, or straight to the lobby when a planting bed or a wall is in between
 function walkIn(){const[x,y]=PLACES[st.place].way,n=Math.ceil(Math.hypot(x-walk.x,y-walk.y)/10);for(let i=1;i<=n;i++)if(!free(walk.x+(x-walk.x)*i/n,walk.y+(y-walk.y)*i/n))return goRoom(aptRooms()[0]);walk.to=[x,y];walk.stuck=0;kick()}
@@ -403,14 +412,18 @@ function measure(gap){if(pace.off||fly&&!fly.go||st.play||jobs.length||++pace.ru
  if(motionRes()>Math.min(1,fullRes())+.01)pace.k=motionRes()*.75/fullRes()}
 // ---------- the first visit: a short flight over the neighbourhood that ends at our building, then a sweep over its apartments
 let fly=null,painted=()=>{};
-function intro(){if(calm||location.search||!fresh())return;try{if(localStorage.getItem('flown'))return}catch{}
+function intro(){if(location.search||!fresh())return;try{if(localStorage.getItem('flown'))return}catch{}
+ if(calm){flown();return hint()}
  fly={u:0,go:false,s:{yaw:goal.yaw-2.1,pitch:.62,dist:235,t:new T.Vector3(14,4,-10)}};document.body.classList.add('flying');aloft(0);
  // set off once the light and the surfaces are in, or after a moment if the connection is slow
  const all=Promise.all([lit,new Promise(r=>{painted=r})]);Promise.race([all,new Promise(r=>setTimeout(r,2500))]).then(()=>{if(fly)fly.go=true;kick()})}
 // the flight ends where the camera would stand anyway, also when the phone is turned on the way
 function aloft(u){const{s}=fly,e=goal,k=u*u*u*(u*(u*6-15)+10);orb.yaw=s.yaw+(e.yaw-s.yaw)*(1-(1-u)**2.2);orb.pitch=s.pitch+(e.pitch-s.pitch)*k;orb.dist=s.dist+(e.dist-s.dist)*k;orb.t.lerpVectors(s.t,e.t,k)}
 function flight(dt){if(!fly.go||$('#load'))return;fly.u=Math.min(1,fly.u+Math.min(dt,.25)/5.5);aloft(fly.u);dirty=true;if(fly.u>=1){land();sweep()}}
-function land(){fly=null;try{localStorage.setItem('flown','1')}catch{}document.body.classList.remove('flying');kick()}
+const flown=()=>{try{localStorage.setItem('flown','1')}catch{}};
+// the open menu says this in words; the closed one on a phone has only the list
+const hint=()=>{if(compact()&&fresh())N.toast(say('Tap an apartment to select it'),6000)};
+function land(){fly=null;flown();hint();document.body.classList.remove('flying');kick()}
 // light up the apartments floor by floor, to show that they can be picked
 const glow=new T.Group;S.add(glow);
 function sweep(i=0){const lv=[...M.levels].filter(l=>Object.keys(l.apts).length),l=lv[i];glow.clear();kick();if(!l||!fresh())return;for(const p of picks.children)if(Math.abs(p.position.y-l.ffl*C)<.01){const h=new T.Mesh(p.geometry,hiM);h.position.copy(p.position);h.renderOrder=3;glow.add(h)}setTimeout(sweep,130,i+1)}
@@ -427,14 +440,14 @@ function loop(t){requestAnimationFrame(loop);const gap=t-last,dt=Math.min(.1,gap
  else if(t-pace.at<Math.max(120,gap*2)){measure(gap);setRes(motionRes())}
  dirty=false;pace.at=t;cutU.value.set(st.mode==='floors'?20:orb.t.x,orb.t.y,st.mode==='floors'?-4:orb.t.z,st.mode==='floors'?2:1);if(st.mode==='walk'){if(walk.out)cutU.value.set(walk.x*C,lvl[aptLv()].ffl*C,-walk.y*C,2);else cutU.value.w=0}place();reflect();R.render(S,cam);putLabels();N.moveMap();settle()}
 // lens: what a zoom changes. size also sets up the canvas again, which costs a frame
-let dockH=0;function size(){dockH=$('#dock').offsetHeight;R.setSize(innerWidth,innerHeight,false);lens();document.documentElement.style.setProperty('--dockh',dockH+'px');kick()}
+let dockH=0;function size(){dockH=small();R.setSize(innerWidth,innerHeight,false);lens();document.documentElement.style.setProperty('--dockh',$('#dock').offsetHeight+'px');kick()}
 function lens(){const w=innerWidth,h=innerHeight;cam.aspect=w/h;cam.fov=st.mode==='walk'?(walk.out?50:walk.z>0?66+Math.min(walk.z,1)*26:66+walk.z*32):w/h<.85?48:42;const d=h<=480?78:dockH+10,wide=w>=900;cam.setViewOffset(w,h,wide&&st.mode!=='walk'?(document.documentElement.dir==='rtl'?190:-190):0,wide?0:st.mode==='walk'?Math.round(d*.3):Math.round((d-78)/2),w,h);cam.updateProjectionMatrix()}
 canvas.addEventListener('webglcontextlost',e=>e.preventDefault());canvas.addEventListener('webglcontextrestored',()=>{envOut=new T.PMREMGenerator(R).fromScene(envS,.02).texture;envs.clear();envIn=mirror=null;bake=null;envKey='';hold=true;light();size();warmed()});
-addEventListener('resize',()=>{size();if(st.mode!=='walk')refit(true)});new ResizeObserver(size).observe($('#dock'));
+addEventListener('resize',()=>{if(compact()!==wasCompact){wasCompact=compact();more=!wasCompact;ui()}size();if(st.mode!=='walk')refit(true)});new ResizeObserver(size).observe($('#dock'));
 const _set=setMode;setMode=function(m){_set(m);size()};
 function setLang(l){lang=l;try{localStorage.setItem('lang',l)}catch{}const h=document.documentElement;h.lang=l;h.dir=l==='he'?'rtl':'ltr';document.title=say('Motzkin 5 building model');
- for(const e of document.querySelectorAll('[data-t]'))e.textContent=say(e.dataset.t);$('#zin').setAttribute('aria-label',say('Zoom in'));$('#zout').setAttribute('aria-label',say('Zoom out'));canvas.setAttribute('aria-label',say('3D model of the building. Drag to turn, pinch or scroll to zoom.'));$('#tabs').setAttribute('aria-label',say('View'));$('#lang').setAttribute('aria-label',say('Language'));N.relabel();$('#map').setAttribute('aria-label',say('Map'));seas();$('#play').textContent=say(st.play?'Stop':'Play the day');for(const d of signs)d()}
-const N=nav({places:PLACES,st,M,lvl,APT,walk,say,el,btn,calm,go,kick,ui:()=>ui(),size:()=>size(),rebuild:()=>rebuild(),setMode:m=>setMode(m),goRoom,sheet,close:close_,rname,fname,onFloor,lang:()=>lang,level:aptLv,rooms:aptRooms,eye:()=>{const l=lvl[aptLv()];return(l.ffl+(l.id==='G'&&walk.x>2531?35:0)+160)*C}});
+ for(const e of document.querySelectorAll('[data-t]'))e.textContent=say(e.dataset.t);for(const e of document.querySelectorAll('[data-l]')){e.title=say(e.dataset.l);e.setAttribute('aria-label',e.title)}$('#zin').setAttribute('aria-label',say('Zoom in'));$('#zout').setAttribute('aria-label',say('Zoom out'));canvas.setAttribute('aria-label',say('3D model of the building. Drag to turn, pinch or scroll to zoom.'));$('#tabs').setAttribute('aria-label',say('View'));$('#lang').setAttribute('aria-label',say('Language'));N.relabel();$('#map').setAttribute('aria-label',say('Map'));seas();$('#play').textContent=say(st.play?'Stop':'Play the day');for(const d of signs)d()}
+const N=nav({places:PLACES,st,M,lvl,APT,walk,say,el,btn,calm,go,kick,ui:()=>ui(),size:()=>size(),rebuild:()=>rebuild(),setMode:m=>setMode(m),goRoom,sheet,centre,close:close_,rname,fname,onFloor,lang:()=>lang,level:aptLv,rooms:aptRooms,eye:()=>{const l=lvl[aptLv()];return(l.ffl+(l.id==='G'&&walk.x>2531?35:0)+160)*C}});
 $('#lang').append(...Object.entries(LANGS).map(([value,textContent])=>el('option',{value,textContent,lang:value})));$('#lang').value=lang;setLang(lang);
 $('#lang').onchange=e=>{setLang(e.target.value);light();labels();ui();N.drawMap();size();if(st.mode==='apt'||st.mode==='floors')refit()};
 {const v=N.openLink();if(PLACES[v]){st.place=v;setMode('walk')}else if(v)setMode(v==='apt'?v:'walk');else rebuild();if(v==='out')N.viewOn(false);N.opened()}size();if(st.mode!=='walk')frame(true);intro();warmed();requestAnimationFrame(loop);
