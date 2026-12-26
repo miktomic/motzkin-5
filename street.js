@@ -1,7 +1,7 @@
 // What the street around the lot looks like, set by hand from photographs of Motzkin Street and Hayun Street.
 // Footprints come from the map; storeys, colours, balconies, walls and planting here are read by eye, so they are approximate.
 import * as T from './three.module.min.js?v=188';
-import {FLOOR,GATE,BENCH,HOP,CHUTE,SWING,PITCH,GOAL,fence} from './yard.js?v=202';
+import {FLOOR,GATE,BENCH,HOP,CHUTE,SWING,PITCH,GOAL,fence} from './yard.js?v=203';
 const C=.01;
 // at: the building's centre in plan cm. fl: storeys with the ground floor. Sides: N is Motzkin Street, S is Hayun Street.
 export const KNOWN=[
