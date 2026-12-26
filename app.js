@@ -421,11 +421,13 @@ function measure(gap){if(pace.off||fly&&!fly.go||st.play||jobs.length||++pace.ru
  if(pace.was){if(mean<=pace.was*.93)pace.tries=0;else if(++pace.tries>1){pace.k=1;pace.off=true;return}}else pace.was=mean;
  if(motionRes()>Math.min(1,fullRes())+.01)pace.k=motionRes()*.75/fullRes()}
 // ---------- children in the playground on Motzkin Street (kids.js), for whoever walks that way. Asked for only when someone stands at
-// that entrance, and moving only while they are in view. For people who ask for less motion they hold still.
-let playing=null,kidsAsked=false;const yardAt=new T.Sphere(new T.Vector3(39.5,-1.8,19.5),9),fr=new T.Frustum,fm=new T.Matrix4;
+// that entrance. Near them their clock runs on, but the picture is drawn again only while something that moves is in it. For people who ask for less motion they hold still.
+let playing=null,kidsAsked=false,kidsSeen=false;const yardAt=new T.Sphere(new T.Vector3(39.5,-1.8,19.5),9),fr=new T.Frustum,fm=new T.Matrix4;
 function kidsPlay(dt){const on=st.mode==='walk'&&st.place==='M'&&st.far&&!st.tour;if(playing)playing.group.visible=on;if(!on)return false;
  if(!kidsAsked){kidsAsked=true;setTimeout(async()=>{try{const{kids}=await import('./kids.js?v=200'),k=kids(m=>outside(m));k.clock=calm?52:14;k.tick(0,walk);await R.compileAsync(k.group,cam,S);S.add(k.group);playing=k;kick()}catch(e){console.warn(e)}},1200)}
- if(!playing||calm)return false;fm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);if(!fr.setFromProjectionMatrix(fm).intersectsSphere(yardAt)||cam.position.distanceTo(yardAt.center)>60)return false;playing.tick(dt,walk);return true}
+ if(!playing||calm)return false;fm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);if(!fr.setFromProjectionMatrix(fm).intersectsSphere(yardAt)||cam.position.distanceTo(yardAt.center)>60)return kidsSeen=false;
+ // one more picture after the last of them has left it
+ playing.tick(dt,walk);const was=kidsSeen;kidsSeen=playing.seen(fr);return was||kidsSeen}
 // ---------- the first visit: a short flight over the neighbourhood that ends at our building, then a sweep over its apartments
 let fly=null,painted=()=>{};
 function intro(){if(location.search||!fresh())return;try{if(localStorage.getItem('flown'))return}catch{}

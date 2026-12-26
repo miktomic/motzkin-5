@@ -113,15 +113,18 @@ export function kids(finish){
    if(s<LEAD)return game.who(i,0).free===undefined?g:still(P[i][0],P[i][1],g.yaw,s);return game.who(i,(s-LEAD)%ROUND)});
   const b=game_&&s>=LEAD?game.where((s-LEAD)%ROUND):[...game.rest,0];
   const a=SWING.seats.map((_,j)=>{for(let i=0;i<n;i++){const what=plan(i,m);if(!game_&&what==='swing'+j){const w=way(i+what,[P[i],...toSwing(j)]);if(s>w.t)return swingAt(s-w.t,TURN-w.t)[0]}}return 0});return{Q,b,a}}
- let clock=0,was=null;const waves=F.map(()=>({s:9,wait:0})),now=F.map(()=>[0,0]);
+ let clock=0,was=null,rolling=false;const waves=F.map(()=>({s:9,wait:0})),now=F.map(()=>[0,0,0]);
  // eye: where the visitor stands, in plan cm. They look up when someone comes close, and wave when their hands are free
  function tick(dt,eye){clock+=dt;const{Q,b,a}=at(clock%(TURN*2*round_));
   Q.forEach((q,i)=>{const w=waves[i],dx=eye.x-q.x,dy=eye.y-q.y,d=Math.hypot(dx,dy);w.s+=dt;w.wait-=dt;if(q.free&&d<650&&w.wait<=0&&Math.abs(turn(Math.atan2(dy,dx)-q.yaw))<1.7){w.s=0;w.wait=14}
    const seen=turn(Math.atan2(dy,dx)-q.yaw),want=d<900&&Math.abs(seen)<1.9&&(q.free||w.s<2.4||q.tilt)?cl(seen,-1.05,1.05):q.look;w.look=mix(w.look??0,want,dt?1-Math.exp(-dt*6):1);q.look=w.look;
    if(q.free&&w.s<2.4){const g=smooth(w.s*4)*smooth((2.4-w.s)*4);q.arm=[q.arm[0],mix(q.arm[1],2.7,g)];q.elbow=[q.elbow[0],mix(q.elbow[1],.45+.4*Math.sin(w.s*11),g)];q.out=[q.out[0],mix(q.out[1],.35+.2*Math.sin(w.s*11),g)]}
-   ease(F[i],q,dt);pose(F[i],q);now[i]=[q.x,q.y];drop(SH[i],q.x,q.y,q.z-FLOOR)});
+   ease(F[i],q,dt);pose(F[i],q);now[i]=[q.x,q.y,q.z];drop(SH[i],q.x,q.y,q.z-FLOOR)});
   a.forEach((v,j)=>seats[j].rotation.z=v);
-  if(was){const dx=(b[0]-was[0])*C,dz=-(b[1]-was[1])*C,l=Math.hypot(dx,dz);if(l>1e-5&&l<1)football_.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(dz/l,0,-dx/l),l/(R0*C)))}was=b;football_.position.set(b[0]*C,(FLOOR+2+R0+b[2])*C,-b[1]*C);drop(SB,b[0],b[1],b[2])}
+  rolling=!was||b.some((v,i)=>v!==was[i]);if(was){const dx=(b[0]-was[0])*C,dz=-(b[1]-was[1])*C,l=Math.hypot(dx,dz);if(l>1e-5&&l<1)football_.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(dz/l,0,-dx/l),l/(R0*C)))}was=b;football_.position.set(b[0]*C,(FLOOR+2+R0+b[2])*C,-b[1]*C);drop(SB,b[0],b[1],b[2])}
  // a walker does not go through them, but can always step away
  const hit=(x,y,px,py)=>now.some(([a,b])=>{const d=Math.hypot(a-x,b-y);return d<42&&d<Math.hypot(a-px,b-py)});
- return{group,tick,hit,at,set clock(t){clock=t;was=null;for(const f of F)f.was=null},get clock(){return clock},length:TURN*2*round_}}
+ // is anything that moves in the picture? Children with their shadows, a swing in use, a rolling ball
+ const ball3=new T.Sphere,inside=(fr,x,y,z,r)=>{ball3.center.set(x*C,z*C,-y*C);ball3.radius=r;return fr.intersectsSphere(ball3)};
+ const seen=fr=>now.some(([x,y,z])=>inside(fr,x,y,z+65,1)||inside(fr,x,y,FLOOR,.6))||seats.some((m,j)=>m.rotation.z&&inside(fr,SWING.x,SWING.seats[j],FLOOR+SWING.h,SWING.l*C+.3))||rolling&&inside(fr,was[0],was[1],FLOOR+R0+was[2],.3);
+ return{group,tick,hit,seen,at,set clock(t){clock=t;was=null;for(const f of F)f.was=null},get clock(){return clock},length:TURN*2*round_}}
