@@ -106,6 +106,8 @@ select.btn{flex:1;min-width:0;padding:0 8px;max-width:100%}
 (function(){var l=null,d=document.documentElement;try{l=localStorage.getItem('lang')}catch(e){}if(!/^(en|he|ru)$/.test(l))l={he:'he',iw:'he',ru:'ru'}[(navigator.language||'').slice(0,2)]||'en';
 d.lang=l;d.dir=l==='he'?'rtl':'ltr';var p=document.querySelector('#load p');p.textContent={en:'Loading the building…',he:'הבניין נטען…',ru:'Дом загружается…'}[l];
 window.loadFailed=function(){document.getElementById('load').innerHTML='<p>'+{en:'The model data did not load. Reload the page to try again.',he:'נתוני הדגם לא נטענו. טענו את הדף מחדש כדי לנסות שוב.',ru:'Данные модели не загрузились. Обновите страницу, чтобы попробовать ещё раз.'}[l]+'</p>'}})();
+// a script the browser cannot read never reaches the script tag's onerror
+addEventListener('error',function(e){if(e.filename&&e.filename.indexOf(location.origin)===0&&document.getElementById('load'))loadFailed()});
 </script>
 <div id="veil" aria-hidden="true"><span></span></div>
 <header id="top">
