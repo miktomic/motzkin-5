@@ -95,6 +95,9 @@ select.btn{flex:1;min-width:0;padding:0 8px;max-width:100%}
 .sun .ring{width:20px;height:20px;border-width:3px;border-color:currentColor;border-top-color:transparent}
 @keyframes ring{to{transform:rotate(1turn)}}
 @media(prefers-reduced-motion:reduce){.flrs i,.bar i,[dir=rtl] .bar i,.ring{animation:calm 1.6s ease-in-out infinite alternate}.bar i{width:100%}@keyframes calm{from{opacity:.35}to{opacity:1}}}
+/* Hebrew: where the panel stands at one side, it goes to the right, because the buttons at the top are on the left */
+@media(min-width:900px),(max-height:480px){[dir=rtl] #dock{left:auto;right:16px}[dir=rtl] #zoom{right:auto;left:20px}}
+@media(max-height:480px){[dir=rtl] #dock{right:10px}[dir=rtl] #zoom{left:12px}[dir=rtl] #joy{right:auto;left:76px}}
 </style>
 </head>
 <body>
