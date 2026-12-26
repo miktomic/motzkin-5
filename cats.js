@@ -1,7 +1,7 @@
 // Cats that wander about outdoors near the two street entrances, as they do in the area. They walk where a person can (lobby-walk.js),
 // stop to sit, wash or lie down, look up at a visitor and trot off when somebody comes too close. Loaded with the street, not before.
 import * as T from './three.module.min.js?v=188';
-import {C,PI,cl,mix,smooth,turn,paint,join,ball,limb,shade} from './soft.js?v=202';
+import {C,PI,cl,mix,smooth,turn,paint,join,ball,limb,shade} from './soft.js?v=203';
 // coat: base colour, belly and paws, and a pattern: 'tabby' stripes, 'patches' of a second colour, or plain
 const COATS=[
  {fur:'#c98645',pale:'#ecd2ae',mark:'#9c5a24',how:'tabby'},{fur:'#2b2a2c',pale:'#2f2e31'},{fur:'#8d8578',pale:'#d8d0c2',mark:'#4c463d',how:'tabby'},

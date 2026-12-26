@@ -1,10 +1,10 @@
 import * as T from './three.module.min.js?v=188';
-import {DICT} from './i18n.js?v=202';
-import {surround,cutU} from './surround.js?v=202';
-import {nav} from './nav.js?v=202';
+import {DICT} from './i18n.js?v=203';
+import {surround,cutU} from './surround.js?v=203';
+import {nav} from './nav.js?v=203';
 import {OUT as OL,outside,loadOut,dusk} from './outside.js?v=194';
-import {finishes,planting} from './look.js?v=202';
-import {PLACES,BYLEVEL,lobbyMats,build,doors,porch,porchThings,signs as plates,ground,areas as lobbyAreas} from './lobby.js?v=202';
+import {finishes,planting} from './look.js?v=203';
+import {PLACES,BYLEVEL,lobbyMats,build,doors,porch,porchThings,signs as plates,ground,areas as lobbyAreas} from './lobby.js?v=203';
 import {isShower,surfaces,paintTextures,detail,handled,loadGI,useGI,GI,patch,Shapes} from './interior.js?v=194';
 const LANGS={en:'English',he:'עברית',ru:'Русский'};
 let lang=null;try{lang=localStorage.getItem('lang')}catch{}
@@ -182,9 +182,12 @@ function rebuild(){
  if(m==='building'||m==='floors')for(const p of picks.children)if(p.userData.n===st.n&&picked()&&st.sel&&m==='building'){const h=new T.Mesh(p.geometry,hiM);h.position.copy(p.position);h.renderOrder=3;hi.add(h)}
  if(m!=='building'){const l=lvl[m==='floors'?st.floor:aptLv()];const pl=m==='walk'&&st.place;if(pl||M.plans[l.plan].rooms.length){const tk=giTk={};giWait=true;loadGI(pl?PLACES[pl].gi:l.plan,pl||st.furn?1:0,q=>{if(tk!==giTk)return;giWait=false;kick();if(!q.a||st.far&&!pl)return;useGI(q,l.ffl,!pl&&l.plan==='p0');envKey='';light()})}}
  light();labels();ui();N.drawMap();man.visible=m==='walk'&&walk.out;kick()}
-let giTk=null;
+let giTk=null,shadeAt=null;
+function shades(){const f=outThere()&&walk.y>4000,d=shadeAt&&Math.hypot(shadeAt[0]-walk.x,shadeAt[1]-walk.y);if(f?!shadeAt||d>3500:shadeAt){shadeAt=f?[walk.x,walk.y]:null;light()}}
 function light(){const h=st.hour,{alt,az,v}=sunAt(h,st.season),up=alt>-.0145;
  const over=st.mode==='walk'&&walk.out,dolls=st.mode==='apt',in_=st.mode==='walk'&&!st.far,c=new T.Vector3(20,st.mode==='building'||st.far?16:lvl[st.mode==='floors'?st.floor:aptLv()].ffl*C,-4);let ext=in_&&!over||dolls?11:95;
+ // far from the building the shadows are drawn around the walker
+ if(!outThere())shadeAt=null;if(shadeAt)c.set(shadeAt[0]*C,6,-shadeAt[1]*C);
  if(dolls||in_){const b=roomsBox(true);c.set(b.cx*C,lvl[aptLv()].ffl*C+1,-b.cy*C);ext=11}
  if(dolls)v.set(.35,.86,.42).normalize();
  sun.target.position.copy(c);sun.position.copy(c).addScaledVector(v,300);const k=sun.shadow.camera;sun.shadow.normalBias=ext>20?.07:.03;k.left=k.bottom=-ext;k.right=k.top=ext;k.near=1;k.far=460;k.updateProjectionMatrix();
@@ -237,13 +240,16 @@ function place(){dome.position.set(20,0,-4);if(st.mode==='walk'&&walk.out){const
  else{S.environment=envOut;const c=Math.cos(orb.pitch);cam.position.set(orb.t.x+Math.sin(orb.yaw)*c*orb.dist,orb.t.y+Math.sin(orb.pitch)*orb.dist,orb.t.z+Math.cos(orb.yaw)*c*orb.dist);cam.lookAt(orb.t)}}
 const pip=(x,y,r)=>{let c=false;for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)if(r[i+1]>y!==r[j+1]>y&&x<(r[j]-r[i])*(y-r[i+1])/(r[j+1]-r[i+1])+r[i])c=!c;return c};
 const inP=(x,y,P)=>pip(x,y,P[0])&&!P.slice(1).some(h=>pip(x,y,h));
-const rise=()=>st.place?ground(st.place,walk.x,walk.y):aptLv()==='G'&&walk.x>2531?35:0;
+// past the corner of our block the way leads on to the light rail (tram.js), once that has loaded
+const away=(x,y)=>rail&&st.place==='M'&&y>900;
+const rise=()=>st.place?away(walk.x,walk.y)?rail.ground(walk.x,walk.y)-26:ground(st.place,walk.x,walk.y):aptLv()==='G'&&walk.x>2531?35:0;
 // the outlines a person can walk in
-const floorOf=()=>st.place?lobbyAreas(st.place,st.furn,st.doors):M.plans[lvl[aptLv()].plan][st.furn?'walk':'walk0'][apt().z];
-const free=(x,y)=>floorOf().some(P=>inP(x,y,P))&&!(playing?.group.visible&&playing.hit(x,y,walk.x,walk.y));
+let wide=[];const withWay=A=>{if(wide.of!==A){wide=[...A,...rail.WALK];wide.of=A}return wide};
+const floorOf=()=>st.place?rail&&st.place==='M'?withWay(lobbyAreas('M',st.furn,st.doors)):lobbyAreas(st.place,st.furn,st.doors):M.plans[lvl[aptLv()].plan][st.furn?'walk':'walk0'][apt().z];
+const free=(x,y)=>floorOf().some(P=>inP(x,y,P))&&!(playing?.group.visible&&playing.hit(x,y,walk.x,walk.y))&&!(away(x,y)&&rail.hit(x,y,walk.x,walk.y));
 function ray(x,y,a){let d=0;while(d<600&&free(x+Math.cos(a)*d,y+Math.sin(a)*d))d+=12;return d}
 const spots=new Map;
-function goRoom(r){if(r.spot){const[x,y,a,t=-.05]=r.spot;Object.assign(walk,{x,y,yaw:a,face:a,pitch:t,to:null,room:r});halt();walk.lift=rise();here(r);crossed(0);return kick()}
+function goRoom(r){toStop=null;if(r.away&&!rail){toStop=r;if(asked.rail>2)asked.rail=0;N.toast(say('Loading the tram stop…'),4000);return kick()}if(r.spot){const[x,y,a,t=-.05]=r.spot;Object.assign(walk,{x,y,yaw:a,face:a,pitch:t,to:null,room:r});halt();walk.lift=rise();here(r);crossed(0);return kick()}
  const key=[aptLv(),st.n,aptRooms().indexOf(r),st.furn].join();let best=spots.get(key)||null;const[x0,y0,x1,y1]=r.b,look=!r.out&&r.labs.length<2&&r.a<16;const mx=(x0+x1)/2,my=(y0+y1)/2;const near=floorOf()[0];
  // a bathroom with a shower: stand as far from the cabin as the room allows, with as little of it as possible behind an open door leaf
  if(!best&&look){const P=M.plans[lvl[aptLv()].plan].prims,mid=p=>{const g=p[4],X=g.filter((_,i)=>!(i%2)),Y=g.filter((_,i)=>i%2);return[(Math.min(...X)+Math.max(...X))/2,(Math.min(...Y)+Math.max(...Y))/2]},sh=P.find(p=>isShower(p)&&pip(...mid(p),r.ring));
@@ -265,7 +271,7 @@ const LB=$('#labels');let lbs=[];
 function labels(){LB.textContent='';lbs=[];const add=(t,s,x,y,z,p)=>{const e=el('div',{className:'lb'},t);for(const q of[].concat(s||[]))e.append(el('small',{textContent:q}));LB.append(e);lbs.push({e,to:null,v:new T.Vector3(x*C,z*C,-y*C),p,w:e.offsetWidth,h:e.offsetHeight})};
  if(st.mode==='building'&&!st.tour){if(fresh()){add(say('Motzkin 5'),say('our building'),2000,400,TOP,1e4);lbs[lbs.length-1].e.classList.add('me')}}
  // over the door while someone is outside, so it is clear where to go
- if(st.mode==='walk'&&st.place&&st.far&&!walk.out&&!st.tour){const[,y]=PLACES[st.place].way;add(say('Walk in'),say('Tap here'),st.place==='H'?220:3720,y,lvl[aptLv()].ffl+285,1e4);Object.assign(lbs[lbs.length-1],{to:walkIn}).e.classList.add('me')}
+ if(st.mode==='walk'&&st.place&&st.far&&!walk.out&&!st.tour){const[,y]=PLACES[st.place].way;add(say('Walk in'),say('Tap here'),st.place==='H'?220:3720,y,lvl[aptLv()].ffl+285,1e4);Object.assign(lbs[lbs.length-1],{to:walkIn,max:60}).e.classList.add('me')}
  if(st.mode==='apt'){const f=lvl[aptLv()].ffl;for(const r of aptRooms()){const c=[(r.b[0]+r.b[2])/2,(r.b[1]+r.b[3])/2],big=r.labs.length>1;const lx=big?r.labs.find(l=>/Living/.test(l[0])):null;const sz=big||r.out||!rect(r)?m2(r.a):dims(r.b),so=!st.furn&&socketsIn(r);add(say(rname(r)),so?[sz,say('Sockets: {0}',so)]:sz,big?c[0]+60:lx?lx[2]:c[0],big?lx[3]-20:c[1],f+90,r.a)}}
  if(st.mode==='floors'){const l=lvl[st.floor],P=M.plans[l.plan];for(const[z,n]of Object.entries(l.apts)){const q=P.zones[z];let x=0,y=0;for(let i=0;i<q.length;i+=2){x+=q[i];y+=q[i+1]}add(say('Apt {0}',n),m2(M.area[l.plan][z][0]),x/q.length*2,y/q.length*2,l.ffl+150,100)}}}
 const rect=r=>r.a*1e4/((r.b[2]-r.b[0])*(r.b[3]-r.b[1]))>.88;
@@ -274,7 +280,7 @@ function picked(){return!!st.n&&!st.auto}
 const fresh=()=>st.mode==='building'&&!st.tour&&!picked();
 const TOP=Math.max(...M.levels.map(l=>l.ceil))+330;
 const tv=new T.Vector3;
-function putLabels(){const W=innerWidth,H=innerHeight,done=(fly?[]:['#sndb','#sunb','#langb','#zin','#zout']).map(q=>$(q).getBoundingClientRect()).map(q=>[q.left,q.top,q.right,q.bottom]);for(const l of[...lbs].sort((a,b)=>b.p-a.p)){tv.copy(l.v).project(cam);const x=(tv.x*.5+.5)*W,y=(-tv.y*.5+.5)*H-(shift()*H);let ok=tv.z<1&&x>0&&x<W;const X=Math.max(l.w/2+8,Math.min(W-l.w/2-8,x)),b=[X-l.w/2,y-l.h/2,X+l.w/2,y+l.h/2];if(done.some(d=>b[0]<d[2]&&b[2]>d[0]&&b[1]<d[3]&&b[3]>d[1]))ok=false;l.e.style.visibility=ok?'visible':'hidden';if(ok){done.push(b);l.e.style.transform=`translate(${b[0].toFixed(1)}px,${b[1].toFixed(1)}px)`}}}
+function putLabels(){const W=innerWidth,H=innerHeight,done=(fly?[]:['#sndb','#sunb','#langb','#zin','#zout']).map(q=>$(q).getBoundingClientRect()).map(q=>[q.left,q.top,q.right,q.bottom]);for(const l of[...lbs].sort((a,b)=>b.p-a.p)){tv.copy(l.v).project(cam);const x=(tv.x*.5+.5)*W,y=(-tv.y*.5+.5)*H-(shift()*H);let ok=tv.z<1&&x>0&&x<W&&!(l.max&&cam.position.distanceTo(l.v)>l.max);const X=Math.max(l.w/2+8,Math.min(W-l.w/2-8,x)),b=[X-l.w/2,y-l.h/2,X+l.w/2,y+l.h/2];if(done.some(d=>b[0]<d[2]&&b[2]>d[0]&&b[1]<d[3]&&b[3]>d[1]))ok=false;l.e.style.visibility=ok?'visible':'hidden';if(ok){done.push(b);l.e.style.transform=`translate(${b[0].toFixed(1)}px,${b[1].toFixed(1)}px)`}}}
 const shift=()=>0;
 // ---------- interface
 const btn=(t,f,o={})=>el('button',{className:'btn'+(o.p?' p':''),textContent:t,onclick:f,...(o.on!==undefined?{'aria-pressed':String(o.on)}:{}),...(o.l?{'aria-label':o.l}:{})});
@@ -328,7 +334,7 @@ function ui(){const X=$('#ctx'),E=$('#extra'),all=()=>[...X.querySelectorAll('bu
   const k=[];if(BYLEVEL[st.floor])k.push(entranceB(BYLEVEL[st.floor]));if(/^B/.test(st.floor))k.push(garageB(say('Parking spots and driving in'),'-'+st.floor[1]));if(!/^[BR]/.test(st.floor))k.push(furnB(),cutB());if(k.length)E.append(wrap(...k))}
  else if(m==='apt'){X.append(row(chooser(),btn(say('Room sizes'),sizes)));const r=wrap(furnB(),cutB(),pointsB());if(a.lv.length>1)for(const i of a.lv)r.append(btn(say('Floor {0}',i),()=>go({lv:i},()=>{st.lv=i;rebuild();frame()}),{on:i===aptLv()}));const f=row(facts(),N.shareB());f.classList.add('ends');E.append(f,r)}
  else{const s=scroll();if(a.lv?.length>1&&!st.place)for(const i of a.lv)if(i!==aptLv())s.append(btn(say(i==='10'?'Stairs up':'Stairs down'),()=>go({lv:i},()=>{st.lv=i;rebuild();goRoom(aptRooms()[0])}),{p:1}));const cnt={};aptRooms().forEach((r,i)=>{if(r.quiet)return;const n=say(rname(r));cnt[n]=(cnt[n]||0)+1;const b=btn(n+(cnt[n]>1?' '+cnt[n]:''),()=>goRoom(r),{on:r===walk.room});b.dataset.room=i;s.append(b)});X.append(s);requestAnimationFrame(()=>centre(s));
-  E.append(row(chooser(),N.shareB()),wrap(furnB(),...(st.place?[doorsB(),mailB()]:[N.viewB()])));if(st.place)E.append(el('p',{className:'credit',textContent:say('The plans show the rooms, cupboards, bins and bicycles. The mailboxes, their position and the equipment are illustrative.')}))}
+  E.append(row(chooser(),N.shareB()),wrap(furnB(),...(st.place?[doorsB(),mailB()]:[N.viewB()])));if(st.place)E.append(el('p',{className:'credit',textContent:say('The plans show the rooms, cupboards, bins and bicycles. The mailboxes, their position and the equipment are illustrative.')+(st.place==='M'?' '+say('The tram line and its stop come from the map. How they look and how often a tram comes are illustrative.'):'')}))}
  const extra=E.childNodes.length>0;E.hidden=!more||!extra;$('#more').hidden=!extra;$('#more').setAttribute('aria-expanded',String(more));$('#dock').classList.toggle('more',more&&extra);
  if(had){const c=all().filter(e=>e.offsetParent),k=c.find(e=>e.tagName===had[0]&&(e.getAttribute('aria-label')||(e.tagName==='SELECT'?'':e.textContent))===had[1])||(X.dataset.m===m?c[Math.min(had[2],c.length-1)]:$('#tabs [aria-pressed=true]'));k?.focus({preventScroll:true})}X.dataset.m=m;
  document.documentElement.style.setProperty('--dockh',$('#dock').offsetHeight+'px')}
@@ -399,7 +405,11 @@ function step(dt){const on=(a,b)=>keys[a]||keys[b]?1:0,ease=(v,to,tau)=>calm?to:
  walk.turn=ease(walk.turn,t,t?.09:.05);if(!t&&Math.abs(walk.turn)<.01)walk.turn=0;if(walk.turn){walk.yaw-=walk.turn*dt;act=true}
  let vx=Math.cos(walk.yaw)*f+Math.sin(walk.yaw)*s,vy=Math.sin(walk.yaw)*f-Math.cos(walk.yaw)*s;
  if(f||s)walk.to=null;else if(walk.to){const dx=walk.to[0]-walk.x,dy=walk.to[1]-walk.y,d=Math.hypot(dx,dy);if(d<4)walk.to=null;else{const v=Math.min(TAPV,20+d*4);vx=dx/d*v;vy=dy/d*v}}
- const want=vx||vy;walk.vx=ease(walk.vx,vx,want?.09:.05);walk.vy=ease(walk.vy,vy,want?.09:.05);const v=Math.hypot(walk.vx,walk.vy);walk.go=0;
+ // on the long way through the streets the pace picks up while someone keeps going
+ const want=vx||vy;walk.run=want&&away(walk.x,walk.y)?Math.min(walk.y>17400?.25:1,(walk.run||0)+dt/3):0;if(walk.run){const q=1+1.7*walk.run;vx*=q;vy*=q}
+ // never past a tapped point, or it would be walked across for ever
+ if(walk.to){const d=Math.hypot(walk.to[0]-walk.x,walk.to[1]-walk.y),v=Math.hypot(vx,vy)*dt;if(v>d){vx*=d/v;vy*=d/v}}
+ walk.vx=ease(walk.vx,vx,want?.09:.05);walk.vy=ease(walk.vy,vy,want?.09:.05);const v=Math.hypot(walk.vx,walk.vy);walk.go=0;
  if(!want&&v<3)walk.vx=walk.vy=0;
  else if(v){const F=Math.atan2(walk.vy,walk.vx);let D=F-(walk.face??walk.yaw);D=Math.atan2(Math.sin(D),Math.cos(D));walk.face=(walk.face??walk.yaw)+D*Math.min(1,dt*10);
   const n=Math.ceil(v*dt/3);let got=0;for(let i=0;i<n;i++)got+=move(walk.vx*dt/n,walk.vy*dt/n);
@@ -420,15 +430,23 @@ function measure(gap){if(pace.off||fly&&!fly.go||st.play||jobs.length||++pace.ru
  // two rounds of fewer pixels did not help: something else sets the pace (a phone saving power), so keep them all
  if(pace.was){if(mean<=pace.was*.93)pace.tries=0;else if(++pace.tries>1){pace.k=1;pace.off=true;return}}else pace.was=mean;
  if(motionRes()>Math.min(1,fullRes())+.01)pace.k=motionRes()*.75/fullRes()}
-// ---------- life in the street: children in the playground on Motzkin Street (kids.js) and cats at both entrances (cats.js). Asked for only
+// ---------- life in the street: the light rail (tram.js), children in the playground on Motzkin Street (kids.js) and cats at both entrances (cats.js). Asked for only
 // when someone stands outside at an entrance. Their clock runs on, but the picture is drawn again only while something that moves is in it.
-let playing=null;const life={},asked={},fr=new T.Frustum,fm=new T.Matrix4,yardAt=new T.Vector3(39.5,-1.8,19.5);let lifeSeen=false;
+let playing=null,rail=null,toStop=null;const life={},asked={},fr=new T.Frustum,fm=new T.Matrix4,yardAt=new T.Vector3(39.5,-1.8,19.5);let lifeSeen=false;
 // after a failed download it is asked for twice more, under another address, since browsers may remember the failure
-function bring(k,make){const n=asked[k]??=0;if(n<0||n>2)return;asked[k]=-1;setTimeout(async()=>{try{const a=await make(n?'&again='+n:'');a.tick(.01,walk);await R.compileAsync(a.group,cam,S);S.add(a.group);life[k]=a;if(k==='kids')playing=a;kick()}catch(e){console.warn(e);asked[k]=n+1}},n?8000:1200)}
-function living(dt){const on=st.mode==='walk'&&!!st.place&&st.far&&!st.tour;for(const k in life)life[k].group.visible=on&&(k==='kids'?st.place==='M':k===st.place);if(!on)return false;const p=st.place;
- if(p==='M')bring('kids',async r=>(await import('./kids.js?v=202'+r)).kids(m=>outside(m)));
- bring(p,async r=>(await import('./cats.js?v=202'+r)).cats(m=>outside(m),{place:p,areas:()=>lobbyAreas(p,st.furn,st.doors),ground:(x,y)=>ground(p,x,y),ffl:lvl[PLACES[p].lv[0]].ffl,outdoors:(x,y)=>PLACES[p].out(x,y,30),people:()=>p==='M'&&playing?playing.now:[]}));
- fm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);fr.setFromProjectionMatrix(fm);let seen=false;
+function bring(k,make){const n=asked[k]??=0;if(n<0||n>2)return;asked[k]=-1;setTimeout(async()=>{try{const a=await make(n?'&again='+n:'');a.tick(.01,walk);await R.compileAsync(a.group,cam,S);S.add(a.group);life[k]=a;if(k==='kids')playing=a;if(k==='rail'){rail=a;R.shadowMap.needsUpdate=true;if(toStop&&aptRooms().includes(toStop))goRoom(toStop)}kick()}catch(e){console.warn(e);asked[k]=n+1}},n?8000:1200)}
+const outThere=()=>st.mode==='walk'&&st.place==='M'&&!st.tour&&(st.far||walk.out);
+function living(dt){const on=st.mode==='walk'&&!!st.place&&st.far&&!st.tour;if(rail)rail.group.visible=site.visible;
+ // the tram line: on the way there, and in the view over the building once everything else is in
+ if(!rail&&(st.mode==='walk'&&st.place==='M'||st.mode==='building'&&!fly&&!jobs.length&&!$('#load')&&performance.now()>6000))bring('rail',async r=>{const m=await import('./tram.js?v=203'+r),t=m.trams(m=>outside(m),{eve:()=>OL.oEve.value});return Object.assign(t,{ground:m.ground,WALK:m.WALK})});
+ for(const k in life)if(k!=='rail')life[k].group.visible=on&&(k==='kids'?st.place==='M':k===st.place);
+ // the trams run on for someone looking at themselves from above, too
+ fm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);fr.setFromProjectionMatrix(fm);let seen=false;const p=st.place;
+ if(rail&&outThere()){rail.tick(dt,walk);if(walk.y>3000)seen=rail.seen(fr,cam.position)}
+ if(!on){const was=lifeSeen;lifeSeen=seen;return was||seen}
+ if(p==='M')bring('kids',async r=>(await import('./kids.js?v=203'+r)).kids(m=>outside(m)));
+ bring(p,async r=>(await import('./cats.js?v=203'+r)).cats(m=>outside(m),{place:p,areas:()=>lobbyAreas(p,st.furn,st.doors),ground:(x,y)=>ground(p,x,y),ffl:lvl[PLACES[p].lv[0]].ffl,outdoors:(x,y)=>PLACES[p].out(x,y,30),people:()=>p==='M'&&playing?playing.now:[]}));
+ 
  if(p==='M'&&playing&&cam.position.distanceTo(yardAt)<60){playing.tick(dt,walk);seen=playing.seen(fr)}if(life[p]){life[p].tick(dt,walk);seen=life[p].seen(fr,cam.position)||seen}
  const was=lifeSeen;lifeSeen=seen;return was||seen} // one more picture after the last of them has left it
 // ---------- the first visit: a short flight over the neighbourhood that ends at our building, then a sweep over its apartments
@@ -454,7 +472,7 @@ let last=0,beat=0;
 function loop(t){requestAnimationFrame(loop);const gap=t-last,dt=Math.min(.1,gap/1000||.016);last=t;if(hold)return;
  if(st.play&&t-beat>45){const[a,b]=dayOf(st.season);st.hour+=Math.min(.12,(t-beat)/1000)*(b-a+.6)/18;beat=t;if(st.hour>b+.3)st.hour=a-.3;$('#hr').value=st.hour;light()}
  if(st.tour){halt();walk.lift=rise();if(N.tick(dt))dirty=true}
- else if(st.mode==='walk'){const was=walk.go;if(N.eyeOff(dt))dirty=true;if(step(dt)||was!==walk.go)dirty=true;const d=walk.gz-walk.z;if(Math.abs(d)>.002){walk.z+=d*(1-Math.exp(-dt*7));if(Math.abs(walk.gz-walk.z)<=.002)walk.z=walk.gz;const o=walk.z>=1;if(o!==walk.out){walk.out=o;walk.face=walk.yaw;rebuild()}lens();dirty=true}if(st.place)crossed(18)}
+ else if(st.mode==='walk'){const was=walk.go;if(N.eyeOff(dt))dirty=true;if(step(dt)||was!==walk.go)dirty=true;const d=walk.gz-walk.z;if(Math.abs(d)>.002){walk.z+=d*(1-Math.exp(-dt*7));if(Math.abs(walk.gz-walk.z)<=.002)walk.z=walk.gz;const o=walk.z>=1;if(o!==walk.out){walk.out=o;walk.face=walk.yaw;rebuild()}lens();dirty=true}if(st.place)crossed(18);shades()}
  else if(fly)flight(gap/1000);
  else{const k=1-Math.exp(-dt*6),e=Math.abs(goal.yaw-orb.yaw)+Math.abs(goal.pitch-orb.pitch)+Math.abs(goal.dist-orb.dist)*.1+goal.t.distanceTo(orb.t)*.1;if(e>.001){orb.yaw+=(goal.yaw-orb.yaw)*k;orb.pitch+=(goal.pitch-orb.pitch)*k;orb.dist+=(goal.dist-orb.dist)*k;orb.t.lerp(goal.t,k);dirty=true}}
  if(living(dt))dirty=true;
@@ -481,6 +499,6 @@ function openAir(){if(st.mode==='building')return 1;if(st.mode==='floors')return
  if(st.far)return Object.values(PLACES).some(p=>inRect(p.inside))?0:1;if(st.place)return PLACES[st.place].out(walk.x,walk.y,0)?1:0;return aptRooms().some(r=>r.out&&pip(walk.x,walk.y,r.ring))?1:0}
 const sndEye=new T.Vector3,sndLook=new T.Vector3;
 // over the whole building the ear is halfway between the camera and the building, or the street would be out of earshot
-function hear(){sndEye.copy(cam.position);if(st.mode!=='walk')sndEye.lerp(orb.t,st.mode==='building'?.6:.3);cam.getWorldDirection(sndLook);return{eye:sndEye,look:sndLook,open:openAir(),high:Math.max(0,sndEye.y),hour:st.hour,sun:sunAt(st.hour,st.season).alt,warm:st.season>0}}
-let snd=null;const sndT=setInterval(()=>{if($('#load')||hold)return;clearInterval(sndT);import('./sound.js?v=195').then(m=>{snd=m.city({button:$('#sndb'),where:hear,trees:SUR.trees.map(([x,y])=>[x*C,-y*C])})}).catch(e=>console.warn(e))},400);
-if(location.hostname==='localhost')window.__m={playing:()=>playing,cats:()=>life[st.place],snd:()=>snd,hear,fly:()=>fly,pace,bake:()=>bake,envs,move,cubeT,GI,zoom,MAT,st,walk,orb,goal,setMode:m=>setMode(m),rebuild,frame,goRoom,aptRooms,kick,R,APT,free,S,cam,T,site,M,lvl,world,hi,light,play,around,labels,sun,N};
+function hear(){sndEye.copy(cam.position);if(st.mode!=='walk')sndEye.lerp(orb.t,st.mode==='building'?.6:.3);cam.getWorldDirection(sndLook);return{eye:sndEye,look:sndLook,open:openAir(),high:Math.max(0,sndEye.y),hour:st.hour,sun:sunAt(st.hour,st.season).alt,warm:st.season>0,trams:rail&&outThere()?rail.heard():[]}}
+let snd=null;const sndT=setInterval(()=>{if($('#load')||hold)return;clearInterval(sndT);import('./sound.js?v=203').then(m=>{snd=m.city({button:$('#sndb'),where:hear,trees:SUR.trees.map(([x,y])=>[x*C,-y*C])})}).catch(e=>console.warn(e))},400);
+if(location.hostname==='localhost')window.__m={step,rail:()=>rail,living,playing:()=>playing,cats:()=>life[st.place],snd:()=>snd,hear,fly:()=>fly,pace,bake:()=>bake,envs,move,cubeT,GI,zoom,MAT,st,walk,orb,goal,setMode:m=>setMode(m),rebuild,frame,goRoom,aptRooms,kick,R,APT,free,S,cam,T,site,M,lvl,world,hi,light,play,around,labels,sun,N};
