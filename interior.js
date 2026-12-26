@@ -1,5 +1,5 @@
 // Surfaces, detailed furniture and baked light for the interiors. Plan units are cm; x runs toward Motzkin Street, y toward the west.
-import * as T from './three.module.min.js';
+import * as T from './three.module.min.js?v=188';
 const C=.01;
 // ---------- noise and textures
 let sd=11;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
@@ -183,13 +183,25 @@ export function loadGI(plan,furn,done){const id=plan+'-'+furn;let q=store.get(id
    const t=x=>{const k=new T.Data3DTexture(x,w,h,z);k.format=T.RGBAFormat;k.minFilter=k.magFilter=T.LinearFilter;k.unpackAlignment=1;k.needsUpdate=true;return k};const o=new T.Texture(ao);o.flipY=false;o.generateMipmaps=false;o.minFilter=T.LinearFilter;o.needsUpdate=true;Object.assign(q,{a:t(A),b:t(B),ao:o,D:[w,h,z]})}).catch(()=>{store.delete(id)})}
  if(q.a)done(q);else q.p.then(()=>done(q))}
 export function useGI(q,ffl,up){GI.a.value=q.a;GI.b.value=q.b;GI.ao.value=q.ao;GI.s.value.set(...q.D);GI.o.value.set(ffl*C,up?1:0,0,0);GI.on.value=1}
+// Diffuse light comes from the sky and ground light and from the baked light, reflections only from the pictures of the surroundings.
+// three.js adds each of them to the other as well, so both extra parts are taken out again.
+export const MAPS=`#if defined(RE_IndirectDiffuse)
+vec3 irradiance0=irradiance;
+#endif
+#if defined(RE_IndirectSpecular)
+radiance=vec3(0.);
+#endif
+#include <lights_fragment_maps>
+#if defined(RE_IndirectDiffuse)
+irradiance=irradiance0;
+#endif`;
 export function patch(m){m.onBeforeCompile=s=>{Object.assign(s.uniforms,{gOn:GI.on,gA:GI.a,gB:GI.b,gAO:GI.ao,gO:GI.o,gS:GI.s,gK:GI.k});
  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGP;').replace('#include <project_vertex>','#include <project_vertex>\nvGP=(modelMatrix*vec4(transformed,1.)).xyz;');
  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-varying vec3 vGP;uniform float gOn;uniform highp sampler3D gA,gB;uniform sampler2D gAO;uniform vec4 gO,gK;uniform vec3 gS;float giK;`).replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
+varying vec3 vGP;uniform float gOn;uniform highp sampler3D gA,gB;uniform sampler2D gAO;uniform vec4 gO,gK;uniform vec3 gS;float giK;`).replace('#include <lights_fragment_maps>',`${MAPS}
 #if defined(RE_IndirectDiffuse)
-iblIrradiance=vec3(0.);giK=0.;
-if(gOn>.5){vec3 gp=vec3(vGP.x,-vGP.z,vGP.y-gO.x),wn=inverseTransformDirection(normal,viewMatrix),pn=vec3(wn.x,-wn.z,wn.y),wg=inverseTransformDirection(nonPerturbedNormal,viewMatrix),pg=vec3(wg.x,-wg.z,wg.y);
+giK=0.;
+if(gOn>.5){vec3 gp=vec3(vGP.x,-vGP.z,vGP.y-gO.x),wn=transformNormalByInverseViewMatrix(normal,viewMatrix),pn=vec3(wn.x,-wn.z,wn.y),wg=transformNormalByInverseViewMatrix(nonPerturbedNormal,viewMatrix),pg=vec3(wg.x,-wg.z,wg.y);
 vec3 q=((gp+pg*.115-vec3(${ORG.join(',')}))/${cell}+.5)/gS,e=min(q,1.-q)*gS;float k=smoothstep(-.4,.6,min(e.x,min(e.y,e.z+.9)));
 if(k>0.){vec4 a=texture(gA,q),b=texture(gB,q);a*=a*1.3;vec3 d=b.xyz*2.-1.;float dz=b.w*2.-1.;
  vec3 sk=a.rgb*max(1.+2.*dot(d,pn),.12);float lp=a.a*max(1.+2.*dz*pn.z,.4);

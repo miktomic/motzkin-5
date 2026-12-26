@@ -1,6 +1,6 @@
 // Ways to get around the model: links to an apartment, the small map, the view by floor and the arrival tour.
 // Plan units are cm; x runs toward Motzkin Street, y toward the west.
-import * as T from './three.module.min.js';
+import * as T from './three.module.min.js?v=188';
 const C=.01,$=s=>document.querySelector(s);
 export const pip=(x,y,r)=>{let c=false;for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)if(r[i+1]>y!==r[j+1]>y&&x<(r[j]-r[i])*(y-r[i+1])/(r[j+1]-r[i+1])+r[i])c=!c;return c};
 const box=g=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let i=0;i<g.length;i+=2){a=Math.min(a,g[i]);c=Math.max(c,g[i]);b=Math.min(b,g[i+1]);d=Math.max(d,g[i+1])}return[a,b,c,d]};

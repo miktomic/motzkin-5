@@ -1,6 +1,7 @@
 // Light around the building: how much sky each spot sees, where the evening lamps reach, and the rooms seen through the windows.
 // The two volumes in gi/ hold sky and lamp light on a grid: a fine one around the building, a coarse one for the streets.
-import * as T from './three.module.min.js';
+import * as T from './three.module.min.js?v=188';
+import {MAPS} from './interior.js?v=188';
 export const VOL={fine:{o:[-8,-4,-14.5],n:[118,90,44],c:.5,cols:12},far:{o:[-75,-6,-99],n:[127,20,127],c:1.5,cols:5}};
 // warmth left in the sky for a while after sunset
 export const dusk=alt=>Math.max(0,1-Math.abs(alt+.05)/.17);
@@ -15,9 +16,9 @@ const DECL=`varying vec3 vOP;uniform highp sampler3D oFA,oFL,oCA,oCL;uniform flo
 float oHash(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 `;
 const LIGHT=`
-{vec3 wn=inverseTransformDirection(normal,viewMatrix),wg=inverseTransformDirection(nonPerturbedNormal,viewMatrix),wr=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix);
+{vec3 wn=transformNormalByInverseViewMatrix(normal,viewMatrix),wg=transformNormalByInverseViewMatrix(nonPerturbedNormal,viewMatrix),wr=transformDirectionByInverseViewMatrix(reflect(-geometryViewDir,normal),viewMatrix);
 #ifndef O_GI
- float giK=0.;iblIrradiance=vec3(0.);
+ float giK=0.;
 #endif
  if(giK<.99){
  vec3 q=(vOP+wg*1.35-oC0)/oCs,e=min(q,1.-q);float k=oOn*smoothstep(0.,.06,min(e.x,min(e.z,e.y+.06)));q.y=max(q.y,.03);vec4 a=vec4(.823,.5,.75,.5);float lp=0.;
@@ -36,7 +37,7 @@ const LIGHT=`
 const ROOM=`
 bool hall=vOP.y<0.||vOP.y<3.1&&vOP.x<2.6;
 if(oFr>1.5&&hall){diffuseColor.a=.22;}
-else if(oFr>.5){vec3 wg=normalize(inverseTransformDirection(nonPerturbedNormal,viewMatrix)),v=normalize(vOP-cameraPosition);if(abs(wg.y)<.5&&dot(v,wg)<0.){
+else if(oFr>.5){vec3 wg=normalize(transformNormalByInverseViewMatrix(nonPerturbedNormal,viewMatrix)),v=normalize(vOP-cameraPosition);if(abs(wg.y)<.5&&dot(v,wg)<0.){
  float fz=0.,id=0.;for(int i=0;i<14;i++)if(vOP.y>oFl[i]-.1){fz=oFl[i];id=float(i);}
  vec3 tg=normalize(vec3(-wg.z,0.,wg.x));float W=3.7,D=4.6,H=2.66,sd=floor(dot(vOP,wg)/3.+.5),u=dot(vOP,tg)+sd*1.7,ci=floor(u/W);vec3 key=vec3(ci+40.,id*7.+3.,abs(sd)*3.+sd+60.);float h1=oHash(key),h2=oHash(key+17.),h3=oHash(key+31.);
  vec3 p=vec3(u-ci*W,vOP.y-fz,0.),r=vec3(dot(v,tg),v.y,-dot(v,wg));vec3 t=vec3(r.x>0.?(W-p.x)/r.x:-p.x/min(r.x,-1e-4),r.y>0.?(H-p.y)/r.y:-p.y/min(r.y,-1e-4),D/max(r.z,1e-4));float m=min(t.x,min(t.y,t.z));vec3 h=p+r*m;
@@ -49,6 +50,6 @@ else if(oFr>.5){vec3 wg=normalize(inverseTransformDirection(nonPerturbedNormal,v
 export function outside(m,{gi=false,glass=false,inst=false}={}){const was=m.onBeforeCompile,key=(was?.toString?.()||'')+gi+glass;
  m.onBeforeCompile=(s,r)=>{was?.call(m,s,r);Object.assign(s.uniforms,OUT);
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vOP;').replace('#include <project_vertex>','#include <project_vertex>\n{vec4 o=vec4(transformed,1.);\n#ifdef USE_INSTANCING\no=instanceMatrix*o;\n#endif\nvOP=(modelMatrix*o).xyz;}');
-  const f=s.fragmentShader.replace('#include <common>','#include <common>\n'+(gi?'#define O_GI\n':'')+DECL+(glass?'#define O_GLASS\nvec3 roomC=vec3(0.);\n':'')).replace('#include <lights_fragment_end>',LIGHT+'#include <lights_fragment_end>');
+  const f=s.fragmentShader.replace('#include <common>','#include <common>\n'+(gi?'#define O_GI\n':'')+DECL+(glass?'#define O_GLASS\nvec3 roomC=vec3(0.);\n':'')).replace('#include <lights_fragment_maps>',gi?'#include <lights_fragment_maps>':MAPS).replace('#include <lights_fragment_end>',LIGHT+'#include <lights_fragment_end>');
   s.fragmentShader=glass?f.replace('#include <lights_physical_fragment>',ROOM+'#include <lights_physical_fragment>').replace('#include <opaque_fragment>','if(oFr>.5){outgoingLight+=roomC;}\n#include <opaque_fragment>'):f};
  m.customProgramCacheKey=()=>key;return m}

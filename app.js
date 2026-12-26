@@ -1,11 +1,11 @@
-import * as T from './three.module.min.js';
-import {DICT} from './i18n.js';
-import {surround,cutU} from './surround.js';
-import {nav} from './nav.js';
-import {OUT as OL,outside,loadOut,dusk} from './outside.js';
-import {finishes,planting} from './look.js';
-import {PLACES,BYLEVEL,lobbyMats,build,doors,porch,porchThings,signs as plates,ground,areas as lobbyAreas} from './lobby.js';
-import {surfaces,paintTextures,detail,handled,loadGI,useGI,GI,patch,Shapes} from './interior.js';
+import * as T from './three.module.min.js?v=188';
+import {DICT} from './i18n.js?v=188';
+import {surround,cutU} from './surround.js?v=188';
+import {nav} from './nav.js?v=188';
+import {OUT as OL,outside,loadOut,dusk} from './outside.js?v=188';
+import {finishes,planting} from './look.js?v=188';
+import {PLACES,BYLEVEL,lobbyMats,build,doors,porch,porchThings,signs as plates,ground,areas as lobbyAreas} from './lobby.js?v=188';
+import {surfaces,paintTextures,detail,handled,loadGI,useGI,GI,patch,Shapes} from './interior.js?v=188';
 const LANGS={en:'English',he:'עברית',ru:'Русский'};
 let lang=null;try{lang=localStorage.getItem('lang')}catch{}
 if(!LANGS[lang])lang={he:'he',iw:'he',ru:'ru'}[(navigator.language||'').slice(0,2)]||'en';
@@ -20,7 +20,7 @@ document.documentElement.lang=lang;document.documentElement.dir=lang==='he'?'rtl
 try{[M,SUR]=await Promise.all(['model.json','surround.json'].map(async f=>(await fetch(f)).json()))}catch(e){$('#load').innerHTML=`<p>${say('The model data did not load. Reload the page to try again.')}</p>`;throw e}
 const canvas=$('#c');let R;
 try{R=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})}catch(e){$('#load').innerHTML=`<p>${say('This browser cannot show 3D graphics. Try the current Safari or Chrome.')}</p>`;throw e}
-R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.25;R.localClippingEnabled=true;
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.shadowMap.autoUpdate=false;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.25;R.localClippingEnabled=true;
 const S=new T.Scene(),cam=new T.PerspectiveCamera(42,1,.05,900);
 const sky=new T.Color('#cfdfe8');S.background=sky;S.fog=new T.Fog(sky,120,420);
 const hemi=new T.HemisphereLight('#eaf3ff','#b9ab98',1.75),sun=new T.DirectionalLight('#fff1dc',2.7),lamp=new T.PointLight('#fff3e2',0,14,1.2);
