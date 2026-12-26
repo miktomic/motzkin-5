@@ -3,7 +3,8 @@
 // The plans name each cupboard and room but do not draw what is inside, so the equipment itself is illustrative.
 // Plan units are cm; x runs toward Motzkin Street, y toward the west; heights are above the lobby floor.
 import * as T from './three.module.min.js?v=188';
-import {AREAS} from './lobby-walk.js?v=191';
+import {AREAS} from './lobby-walk.js?v=202';
+import {SIDEWALK,YARD,inYard,yardZ} from './yard.js?v=202';
 const C=.01,PI=Math.PI;
 const rect=(a,b,c,d)=>[a,b,c,b,c,d,a,d];
 const room=(name,ring,spot,o={})=>{let a=0,x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<ring.length;i+=2){const j=(i+2)%ring.length;a+=ring[i]*ring[j+1]-ring[j]*ring[i+1];x0=Math.min(x0,ring[i]);x1=Math.max(x1,ring[i]);y0=Math.min(y0,ring[i+1]);y1=Math.max(y1,ring[i+1])}return{z:'L',labs:[[name]],ring,b:[x0,y0,x1,y1],a:Math.abs(a)/2e4,spot,up:0,...o}};
@@ -25,11 +26,13 @@ export const PLACES={
    room('Porch',[3720,0,4004,0,4004,341,4209,341,4209,414,4430,414,4430,661,3720,661],[4340,540,PI],{out:1}),
    room('Waste room',[3270,20,3550,20,3550,300,3270,300],[3480,60,2.2],{up:13}),room('Gas room',[3575,25,3695,25,3695,295,3575,295],[3632,50,PI/2],{up:10}),
    room('Stroller and bicycle room',[2965,30,3250,30,3250,360,2965,360],[3020,325,-.95]),
-   room('Side path',[3145,-190,4430,-190,4430,-26,3720,-26,3720,0,3145,0],[4050,-110,PI],{out:1}),room('Street',[4430,-250,5000,-250,5000,950,4430,950],[4890,545,PI,.02],{out:1,street:1})]}};
+   room('Side path',[3145,-190,4430,-190,4430,-26,3720,-26,3720,0,3145,0],[4050,-110,PI],{out:1}),room('Street',[4430,-250,5000,-250,5000,950,4430,950],[4890,545,PI,.02],{out:1,street:1}),
+   // further along the pavement: for whoever walks there, so no button leads to it (quiet)
+   room('Street',SIDEWALK,[4680,-400,-PI/2],{out:1,quiet:1}),room('Playground',YARD,[4350,-1760,PI],{out:1,quiet:1})]}};
 export const BYLEVEL={G:'H',B1:'M'};
 const has=(r,x,y)=>{const g=r.ring;let c=false;for(let i=0,j=g.length-2;i<g.length;j=i,i+=2)if(g[i+1]>y!==g[j+1]>y&&x<(g[j]-g[i])*(y-g[i+1])/(g[j+1]-g[i+1])+g[i])c=!c;return c};
 // height of the floor or paving under a person; the road beside the Motzkin Street pavement lies a kerb lower
-export function ground(p,x,y){const P=PLACES[p];if(P.out(x,y,0))return p==='M'&&x>4630+(631-y)*.0565?-39:y<(p==='H'?300:0)&&!(x>-15&&x<220&&y>0)?P.side(x):P.front(x);return P.rooms.find(r=>!r.out&&has(r,x,y))?.up??0}
+export function ground(p,x,y){const P=PLACES[p];if(p==='M'&&inYard(x,y))return yardZ(x,y)+274;if(P.out(x,y,0))return p==='M'&&x>4630+(631-y)*.0565?-39:y<(p==='H'?300:0)&&!(x>-15&&x<220&&y>0)?P.side(x):P.front(x);return P.rooms.find(r=>!r.out&&has(r,x,y))?.up??0}
 // where a person can walk: with furniture, and with the cupboard doors open
 export const areas=(p,furn,open)=>AREAS[p][(furn?'f':'')+(open?'o':'')||'-'];
 
