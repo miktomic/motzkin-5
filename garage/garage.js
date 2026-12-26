@@ -59,7 +59,7 @@ const C=x=>new THREE.Color(x),LC=x=>new THREE.Color().setHex(x,THREE.LinearSRGBC
 // How a lamp fades with distance. three.js now uses the inverse power of the distance; the garage lamps were tuned to this gentler curve.
 THREE.ShaderChunk.lights_pars_begin=THREE.ShaderChunk.lights_pars_begin.replace(/float getDistanceAttenuation\([^)]*\) \{[\s\S]*?\n\}/,'float getDistanceAttenuation(const in float d,const in float reach,const in float decay){return pow(saturate(1.-d/reach),decay);}');
 // The sky light only brightens surfaces; reflections come from ENV alone.
-THREE.ShaderChunk.lights_fragment_begin=THREE.ShaderChunk.lights_fragment_begin.replace(/vec3 radiance = getIndirectLightRadiance\(.*\);/,'vec3 radiance = vec3( 0.0 );');
+THREE.ShaderChunk.lights_fragment_begin=THREE.ShaderChunk.lights_fragment_begin.replace(/vec3 radiance = getIndirectLightRadiance\(.*\);/,'vec3 radiance = vec3( 0.0 );').replace(/clearcoatRadiance \+= getIndirectLightRadiance\(.*\);/,'');
 const BG={orbit:new THREE.Color(0xd9dddf),deep:new THREE.Color(0x202326),sky:new THREE.Color(0xc3d7e6)};S.background=BG.orbit;
 const hemi=new THREE.HemisphereLight(0xffffff,LC(0x9a958c),.5*Math.PI);S.add(hemi);
 const sun=new THREE.DirectionalLight(LC(0xfff1dd),1.9*Math.PI);sun.castShadow=true;sun.shadow.mapSize.set(mob()?2048:4096,mob()?2048:4096);sun.shadow.bias=-.0006;sun.shadow.normalBias=.04;S.add(sun,sun.target);
