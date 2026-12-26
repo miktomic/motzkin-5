@@ -1,7 +1,7 @@
 // The streets and buildings around the lot. Shapes come from surround.json (made from open map data).
 // Surveyed heights come from the city's planning map; `plan` holds the approved towers on Krol Street.
 import * as T from './three.module.min.js?v=188';
-import {known,side,cleared,HEDGES,dress} from './street.js?v=200';
+import {known,side,cleared,HEDGES,dress} from './street.js?v=201';
 const C=.01;
 let sd=11;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647,rr=(a,b)=>a+rnd()*(b-a);
 export const cutU={value:new T.Vector4(20,10,-4,0)}; // what the camera looks at; w = 1 lowers buildings that stand in the way, 2 also those beside an opened floor

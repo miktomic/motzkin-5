@@ -1,7 +1,7 @@
 // What the street around the lot looks like, set by hand from photographs of Motzkin Street and Hayun Street.
 // Footprints come from the map; storeys, colours, balconies, walls and planting here are read by eye, so they are approximate.
 import * as T from './three.module.min.js?v=188';
-import {FLOOR,GATE,CHUTE,SWING,PITCH,GOAL,fence} from './yard.js?v=200';
+import {FLOOR,GATE,BENCH,HOP,CHUTE,SWING,PITCH,GOAL,fence} from './yard.js?v=201';
 const C=.01;
 // at: the building's centre in plan cm. fl: storeys with the ground floor. Sides: N is Motzkin Street, S is Hayun Street.
 export const KNOWN=[
@@ -19,7 +19,7 @@ export const side=n=>Math.abs(n[0])>Math.abs(n[1])?(n[0]>0?'N':'S'):n[1]>0?'W':'
 // walls from the map that the hand-placed ones below replace
 export const cleared=(x,y)=>x<-150&&x>-700&&y>1000&&y<3000||x<-350&&x>-700&&y>-3100&&y<0||x>4300&&x<4700&&y>-2900&&y<-300||x>5500&&x<5900&&y>850&&y<1900;
 // hedges: x0,y0,x1,y1, bottom, top
-export const HEDGES=[[-455,-2760,-385,-420,30,125],[-470,1180,-400,1420,95,190],[4330,-880,4420,-500,-215,-130],[4330,-2850,4420,-2640,-240,-120],[5600,-1500,5690,-760,-295,-200],[5580,1880,5660,2560,-240,-165]];
+export const HEDGES=[[-455,-2760,-385,-420,30,125],[-470,1180,-400,1420,95,190],[4330,-880,4420,-500,-215,-130],[4330,-2850,4420,-2700,-240,-120],[5600,-1500,5690,-760,-295,-200],[5580,1880,5660,2560,-240,-165]];
 export function dress({Bag,groundZ,parts,inst,add,tree,mat,MAT,std,tx,canvas,rnd,rr}){
  // ---------- stone walls: squared white blocks on Hayun Street, rough stone on Motzkin Street
  const stone=(rough)=>{const[a,g]=canvas(512,256),[b,h]=canvas(512,256);g.fillStyle=rough?'#a89a83':'#bdb5a4';g.fillRect(0,0,512,256);h.fillStyle='#000';h.fillRect(0,0,512,256);
@@ -43,11 +43,15 @@ export function dress({Bag,groundZ,parts,inst,add,tree,mat,MAT,std,tx,canvas,rnd
  // Motzkin Street, this side: planters and steps next to the lot, then the fenced playground (yard.js)
  along(rough,4440,-520,4460,-900,36,78);along(rough,4468,-1010,4480,-1180,36,78);for(let i=0;i<5;i++){rough.k=[1,1,1];rough.box([4478,-1005],[0,1],[-1,0],0,100,i*32,i*32+34,-360,-285+i*16)}
  const g0=[fence(GATE.y1),GATE.y1],g1=[fence(GATE.y0),GATE.y0];along(rough,4485,-1200,...g0,34,36);along(rough,...g1,4560,-2680,34,36);
- {const g=[.07,.22,.17],F=[[4485,-1200,...g0],[...g1,4560,-2680],[4560,-2680,3330,-2740],[4485,-1200,3330,-1160],[3330,-1160,3330,-2740],[...g1,4392,GATE.y0-1]];F.forEach(([a,b,c,d],i)=>{const h=i<2||i>4?36:0;posts(a,b,c,d,14,2.4,h+8,h+118,g);rail(a,b,c,d,4,h+114,h+120,g);rail(a,b,c,d,4,h+10,h+15,g)})
+ {const g=[.07,.22,.17],F=[[4485,-1200,...g0],[...g1,4560,-2680],[4560,-2680,3330,-2740],[4485,-1200,3330,-1160],[3330,-1160,3330,-2740],[...g0,GATE.steps[2]-28,GATE.y1+1]];F.forEach(([a,b,c,d],i)=>{const h=i<2||i>4?36:0;posts(a,b,c,d,14,2.4,h+8,h+118,g);rail(a,b,c,d,4,h+114,h+120,g);rail(a,b,c,d,4,h+10,h+15,g)})
   const z=FLOOR;const Q=(p,q,k,n=[0,0,1])=>{plain.k=k;plain.q(...p.map(([x,y,h])=>[x,y,z+h]),n);void q};
   const sx=GATE.steps[2],e=y=>4475+70*(-1210-y)/1460,G=[.32,.47,.22];Q([[3340,-2730,0],[sx,-2676,0],[sx,-1208,0],[3340,-1170,0]],0,G);Q([[sx,GATE.y1,0],[e(GATE.y1),GATE.y1,0],[4475,-1210,0],[sx,-1208,0]],0,G);Q([[sx,-2676,0],[4545,-2670,0],[e(GATE.y0),GATE.y0,0],[sx,GATE.y0,0]],0,G);
   // three steps up through the gate
-  plain.k=[.7,.65,.54];GATE.steps.forEach((x,i)=>plain.box([0,0],[1,0],[0,1],i===2?x-6:GATE.steps[i+1],x,GATE.y0,GATE.y1,-330,i===2?z+1:-300+14.4*(i+1)));for(const[y0,y1]of[[GATE.y0-14,GATE.y0],[GATE.y1,GATE.y1+14]])plain.box([0,0],[1,0],[0,1],sx-10,fence(y0)-16,y0,y1,-330,z+2);
+  plain.k=[.7,.65,.54];GATE.steps.forEach((x,i)=>plain.box([0,0],[1,0],[0,1],i===2?x-6:GATE.steps[i+1],x,GATE.y0,GATE.y1,-330,i===2?z+1:-300+14.4*(i+1)));plain.box([0,0],[1,0],[0,1],GATE.steps[0],4588,GATE.y0,GATE.y1,-330,-299);for(const[y0,y1]of[[GATE.y0-14,GATE.y0],[GATE.y1,GATE.y1+14]])plain.box([0,0],[1,0],[0,1],sx-10,fence(y0)-16,y0,y1,-330,z+2);
+  // a bench on the right of the way in, and a hopscotch court
+  {const{x,back,y0,y1,h}=BENCH,B=(a,b,c,d,e,f)=>plain.box([0,0],[1,0],[0,1],a,b,c,d,z+e,z+f,true);plain.k=[.55,.33,.17];for(let i=0;i<4;i++)B(x+i*11,x+i*11+9,y0,y1,h-4,h);for(const q of[60,75])B(back-3,back,y0,y1,q,q+11);
+   plain.k=[.13,.15,.16];for(const y of[y0+18,y1-24]){B(x+3,x+8,y,y+6,0,h-4);B(back,back+5,y,y+6,0,88);B(x+3,back+3,y,y+6,h-9,h-4)}}
+  {const{x,y,step,n}=HOP,L=(a,b,c,d)=>plain.q([a,b,z+2],[c,b,z+2],[c,d,z+2],[a,d,z+2],[0,0,1]);for(let i=0;i<n;i++){plain.k=[[.93,.8,.3],[.9,.45,.35],[.45,.72,.85]][i%3];const w=i%2?34:17;L(x+i*step+2,y-w,x+i*step+step-2,y+w);if(i%2){plain.k=[.9,.9,.86];plain.q([x+i*step+2,y-1.5,z+2.5],[x+i*step+step-2,y-1.5,z+2.5],[x+i*step+step-2,y+1.5,z+2.5],[x+i*step+2,y+1.5,z+2.5],[0,0,1])}}}
   // football: painted lines and a small goal
   plain.k=[.86,.88,.82];{const[a,b,c,d]=PITCH,L=(x0,y0,x1,y1)=>plain.q([x0,y0,z+2],[x1,y0,z+2],[x1,y1,z+2],[x0,y1,z+2],[0,0,1]);L(a,b,a+5,d);L(c-5,b,c,d);L(a+5,b,c-5,b+5);L(a+5,d-5,c-5,d)}
   {const{x,y0,y1,h,deep:q}=GOAL,N=(a,b,c,d,n)=>mesh.q(a,b,c,d,n,[0,0,Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/22,Math.hypot(d[0]-a[0],d[1]-a[1],d[2]-a[2])/22]);mesh.k=[.95,.95,.93];N([x-q,y0,z],[x-q,y1,z],[x-q*.45,y1,z+h],[x-q*.45,y0,z+h],[1,0,0]);N([x-q*.45,y0,z+h],[x-q*.45,y1,z+h],[x,y1,z+h],[x,y0,z+h],[0,0,1]);for(const y of[y0,y1])N([x-q,y,z],[x,y,z],[x,y,z+h],[x-q*.45,y,z+h],[0,1,0])

@@ -1,7 +1,7 @@
 // Surfaces and planting for the outside view. The colours follow the look intended for the building; every finish here is
 // illustrative until the builder confirms the real ones.
 import * as T from './three.module.min.js?v=188';
-import {SHRUBS} from './lobby.js?v=200';
+import {SHRUBS} from './lobby.js?v=201';
 const C=.01;let sd=29;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647,rr=(a,b)=>a+rnd()*(b-a);
 function paint(w,h,size,draw,bump){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(1/size[0],1/size[1]);t.anisotropy=8;if(!bump)t.colorSpace=T.SRGBColorSpace;return t}
 const speck=(g,w,h,n,a,s0,s1,cs)=>{for(let i=0;i<n;i++){g.fillStyle=`rgba(${cs[Math.floor(rnd()*cs.length)]},${rnd()*a})`;const s=rr(s0,s1),x=rnd()*w,y=rnd()*h;for(const X of x+s>w?[x,x-w]:[x])for(const Y of y+s>h?[y,y-h]:[y])g.fillRect(X,Y,s,s*rr(.4,1))}};

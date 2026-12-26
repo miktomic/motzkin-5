@@ -1,10 +1,10 @@
 import * as T from './three.module.min.js?v=188';
-import {DICT} from './i18n.js?v=200';
-import {surround,cutU} from './surround.js?v=200';
-import {nav} from './nav.js?v=200';
+import {DICT} from './i18n.js?v=201';
+import {surround,cutU} from './surround.js?v=201';
+import {nav} from './nav.js?v=201';
 import {OUT as OL,outside,loadOut,dusk} from './outside.js?v=194';
-import {finishes,planting} from './look.js?v=200';
-import {PLACES,BYLEVEL,lobbyMats,build,doors,porch,porchThings,signs as plates,ground,areas as lobbyAreas} from './lobby.js?v=200';
+import {finishes,planting} from './look.js?v=201';
+import {PLACES,BYLEVEL,lobbyMats,build,doors,porch,porchThings,signs as plates,ground,areas as lobbyAreas} from './lobby.js?v=201';
 import {isShower,surfaces,paintTextures,detail,handled,loadGI,useGI,GI,patch,Shapes} from './interior.js?v=194';
 const LANGS={en:'English',he:'עברית',ru:'Русский'};
 let lang=null;try{lang=localStorage.getItem('lang')}catch{}
@@ -420,14 +420,16 @@ function measure(gap){if(pace.off||fly&&!fly.go||st.play||jobs.length||++pace.ru
  // two rounds of fewer pixels did not help: something else sets the pace (a phone saving power), so keep them all
  if(pace.was){if(mean<=pace.was*.93)pace.tries=0;else if(++pace.tries>1){pace.k=1;pace.off=true;return}}else pace.was=mean;
  if(motionRes()>Math.min(1,fullRes())+.01)pace.k=motionRes()*.75/fullRes()}
-// ---------- children in the playground on Motzkin Street (kids.js), for whoever walks that way. Asked for only when someone stands at
-// that entrance. Near them their clock runs on, but the picture is drawn again only while something that moves is in it.
-let playing=null,kidsAsked=false,kidsSeen=false;const yardAt=new T.Sphere(new T.Vector3(39.5,-1.8,19.5),9),fr=new T.Frustum,fm=new T.Matrix4;
-function kidsPlay(dt){const on=st.mode==='walk'&&st.place==='M'&&st.far&&!st.tour;if(playing)playing.group.visible=on;if(!on)return false;
- if(!kidsAsked){kidsAsked=true;setTimeout(async()=>{try{const{kids}=await import('./kids.js?v=200'),k=kids(m=>outside(m));k.clock=14;k.tick(0,walk);await R.compileAsync(k.group,cam,S);S.add(k.group);playing=k;kick()}catch(e){console.warn(e)}},1200)}
- if(!playing)return false;fm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);if(!fr.setFromProjectionMatrix(fm).intersectsSphere(yardAt)||cam.position.distanceTo(yardAt.center)>60)return kidsSeen=false;
- // one more picture after the last of them has left it
- playing.tick(dt,walk);const was=kidsSeen;kidsSeen=playing.seen(fr);return was||kidsSeen}
+// ---------- life in the street: children in the playground on Motzkin Street (kids.js) and cats at both entrances (cats.js). Asked for only
+// when someone stands outside at an entrance. Their clock runs on, but the picture is drawn again only while something that moves is in it.
+let playing=null;const life={},asked=new Set,fr=new T.Frustum,fm=new T.Matrix4,yardAt=new T.Vector3(39.5,-1.8,19.5);let lifeSeen=false;
+function bring(k,make){if(asked.has(k))return;asked.add(k);setTimeout(async()=>{try{const a=await make();a.tick(.01,walk);await R.compileAsync(a.group,cam,S);S.add(a.group);life[k]=a;if(k==='kids')playing=a;kick()}catch(e){console.warn(e)}},1200)}
+function living(dt){const on=st.mode==='walk'&&st.place&&st.far&&!st.tour;for(const k in life)life[k].group.visible=on&&(k==='kids'?st.place==='M':k===st.place);if(!on)return false;const p=st.place;
+ if(p==='M')bring('kids',async()=>(await import('./kids.js?v=201')).kids(m=>outside(m)));
+ bring(p,async()=>(await import('./cats.js?v=201')).cats(m=>outside(m),{place:p,areas:()=>lobbyAreas(p,st.furn,st.doors),ground:(x,y)=>ground(p,x,y),ffl:lvl[PLACES[p].lv[0]].ffl,outdoors:(x,y)=>PLACES[p].out(x,y,30),people:()=>p==='M'&&playing?playing.now:[]}));
+ fm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);fr.setFromProjectionMatrix(fm);let seen=false;
+ if(p==='M'&&playing&&cam.position.distanceTo(yardAt)<60){playing.tick(dt,walk);seen=playing.seen(fr)}if(life[p]){life[p].tick(dt,walk);seen=life[p].seen(fr,cam.position)||seen}
+ const was=lifeSeen;lifeSeen=seen;return was||seen} // one more picture after the last of them has left it
 // ---------- the first visit: a short flight over the neighbourhood that ends at our building, then a sweep over its apartments
 let fly=null,painted=()=>{};
 function intro(){if(location.search||!fresh())return;try{if(localStorage.getItem('flown'))return}catch{}
@@ -454,7 +456,7 @@ function loop(t){requestAnimationFrame(loop);const gap=t-last,dt=Math.min(.1,gap
  else if(st.mode==='walk'){const was=walk.go;if(N.eyeOff(dt))dirty=true;if(step(dt)||was!==walk.go)dirty=true;const d=walk.gz-walk.z;if(Math.abs(d)>.002){walk.z+=d*(1-Math.exp(-dt*7));if(Math.abs(walk.gz-walk.z)<=.002)walk.z=walk.gz;const o=walk.z>=1;if(o!==walk.out){walk.out=o;walk.face=walk.yaw;rebuild()}lens();dirty=true}if(st.place)crossed(18)}
  else if(fly)flight(gap/1000);
  else{const k=1-Math.exp(-dt*6),e=Math.abs(goal.yaw-orb.yaw)+Math.abs(goal.pitch-orb.pitch)+Math.abs(goal.dist-orb.dist)*.1+goal.t.distanceTo(orb.t)*.1;if(e>.001){orb.yaw+=(goal.yaw-orb.yaw)*k;orb.pitch+=(goal.pitch-orb.pitch)*k;orb.dist+=(goal.dist-orb.dist)*k;orb.t.lerp(goal.t,k);dirty=true}}
- if(kidsPlay(dt))dirty=true;
+ if(living(dt))dirty=true;
  if(!dirty){pace.run=0;pace.win=[];if(t-pace.at>500&&!ptr.size)setRes(fullRes());if(!dirty)return}
  else if(t-pace.at<Math.max(120,gap*2)){measure(gap);setRes(motionRes())}
  dirty=false;pace.at=t;cutU.value.set(st.mode==='floors'?20:orb.t.x,orb.t.y,st.mode==='floors'?-4:orb.t.z,st.mode==='floors'?2:1);if(st.mode==='walk'){if(walk.out)cutU.value.set(walk.x*C,lvl[aptLv()].ffl*C,-walk.y*C,2);else cutU.value.w=0}place();reflect();R.render(S,cam);putLabels();N.moveMap();settle()}
@@ -480,4 +482,4 @@ const sndEye=new T.Vector3,sndLook=new T.Vector3;
 // over the whole building the ear is halfway between the camera and the building, or the street would be out of earshot
 function hear(){sndEye.copy(cam.position);if(st.mode!=='walk')sndEye.lerp(orb.t,st.mode==='building'?.6:.3);cam.getWorldDirection(sndLook);return{eye:sndEye,look:sndLook,open:openAir(),high:Math.max(0,sndEye.y),hour:st.hour,sun:sunAt(st.hour,st.season).alt,warm:st.season>0}}
 let snd=null;const sndT=setInterval(()=>{if($('#load')||hold)return;clearInterval(sndT);import('./sound.js?v=195').then(m=>{snd=m.city({button:$('#sndb'),where:hear,trees:SUR.trees.map(([x,y])=>[x*C,-y*C])})}).catch(e=>console.warn(e))},400);
-if(location.hostname==='localhost')window.__m={playing:()=>playing,snd:()=>snd,hear,fly:()=>fly,pace,bake:()=>bake,envs,move,cubeT,GI,zoom,MAT,st,walk,orb,goal,setMode:m=>setMode(m),rebuild,frame,goRoom,aptRooms,kick,R,APT,free,S,cam,T,site,M,lvl,world,hi,light,play,around,labels,sun,N};
+if(location.hostname==='localhost')window.__m={playing:()=>playing,cats:()=>life[st.place],snd:()=>snd,hear,fly:()=>fly,pace,bake:()=>bake,envs,move,cubeT,GI,zoom,MAT,st,walk,orb,goal,setMode:m=>setMode(m),rebuild,frame,goRoom,aptRooms,kick,R,APT,free,S,cam,T,site,M,lvl,world,hi,light,play,around,labels,sun,N};
