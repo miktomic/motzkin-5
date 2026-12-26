@@ -1,9 +1,9 @@
 import * as T from './three.module.min.js?v=188';
-import {DICT} from './i18n.js?v=192';
+import {DICT} from './i18n.js?v=193';
 import {surround,cutU} from './surround.js?v=190';
-import {nav} from './nav.js?v=191';
+import {nav} from './nav.js?v=193';
 import {OUT as OL,outside,loadOut,dusk} from './outside.js?v=190';
-import {finishes,planting} from './look.js?v=191';
+import {finishes,planting} from './look.js?v=193';
 import {PLACES,BYLEVEL,lobbyMats,build,doors,porch,porchThings,signs as plates,ground,areas as lobbyAreas} from './lobby.js?v=191';
 import {surfaces,paintTextures,detail,handled,loadGI,useGI,GI,patch,Shapes} from './interior.js?v=190';
 const LANGS={en:'English',he:'עברית',ru:'Русский'};
@@ -259,11 +259,11 @@ function centre(s){const o=s.querySelector('[aria-pressed=true]');if(!o)return;c
 // ---------- labels
 const CITY='https://petah-tikva.maps.arcgis.com/apps/webappviewer/index.html?id=df50790c6276416aa8eecce1ac156f9b';
 const LB=$('#labels');let lbs=[];
-function labels(){LB.textContent='';lbs=[];const add=(t,s,x,y,z,p)=>{const e=el('div',{className:'lb'},t);if(s)e.append(el('small',{textContent:s}));LB.append(e);lbs.push({e,to:null,v:new T.Vector3(x*C,z*C,-y*C),p,w:e.offsetWidth,h:e.offsetHeight})};
+function labels(){LB.textContent='';lbs=[];const add=(t,s,x,y,z,p)=>{const e=el('div',{className:'lb'},t);for(const q of[].concat(s||[]))e.append(el('small',{textContent:q}));LB.append(e);lbs.push({e,to:null,v:new T.Vector3(x*C,z*C,-y*C),p,w:e.offsetWidth,h:e.offsetHeight})};
  if(st.mode==='building'&&!st.tour){if(fresh()){add(say('Motzkin 5'),say('our building'),2000,400,TOP,1e4);lbs[lbs.length-1].e.classList.add('me')}}
  // over the door while someone is outside, so it is clear where to go
  if(st.mode==='walk'&&st.place&&st.far&&!walk.out&&!st.tour){const[,y]=PLACES[st.place].way;add(say('Walk in'),say('Tap here'),st.place==='H'?220:3720,y,lvl[aptLv()].ffl+285,1e4);Object.assign(lbs[lbs.length-1],{to:walkIn}).e.classList.add('me')}
- if(st.mode==='apt'){const f=lvl[aptLv()].ffl;for(const r of aptRooms()){const c=[(r.b[0]+r.b[2])/2,(r.b[1]+r.b[3])/2],big=r.labs.length>1;const lx=big?r.labs.find(l=>/Living/.test(l[0])):null;const sz=big||r.out||!rect(r)?m2(r.a):dims(r.b);add(say(rname(r)),sz,big?c[0]+60:lx?lx[2]:c[0],big?lx[3]-20:c[1],f+90,r.a)}}
+ if(st.mode==='apt'){const f=lvl[aptLv()].ffl;for(const r of aptRooms()){const c=[(r.b[0]+r.b[2])/2,(r.b[1]+r.b[3])/2],big=r.labs.length>1;const lx=big?r.labs.find(l=>/Living/.test(l[0])):null;const sz=big||r.out||!rect(r)?m2(r.a):dims(r.b),so=!st.furn&&socketsIn(r);add(say(rname(r)),so?[sz,say('Sockets: {0}',so)]:sz,big?c[0]+60:lx?lx[2]:c[0],big?lx[3]-20:c[1],f+90,r.a)}}
  if(st.mode==='floors'){const l=lvl[st.floor],P=M.plans[l.plan];for(const[z,n]of Object.entries(l.apts)){const q=P.zones[z];let x=0,y=0;for(let i=0;i<q.length;i+=2){x+=q[i];y+=q[i+1]}add(say('Apt {0}',n),m2(M.area[l.plan][z][0]),x/q.length*2,y/q.length*2,l.ffl+150,100)}}}
 const rect=r=>r.a*1e4/((r.b[2]-r.b[0])*(r.b[3]-r.b[1]))>.88;
 // an apartment that is only shown because none was picked does not count
@@ -281,6 +281,13 @@ const cutB=()=>btn(say('Full walls'),()=>go({cut:!st.cut},()=>{st.cut=!st.cut;re
 const enter=p=>open('walk',{place:p});
 // stand in the lobby, facing the cupboards or the mailboxes
 const lookAt=([x,y,a])=>{goRoom(aptRooms()[0]);Object.assign(walk,{x,y,yaw:a,face:a,pitch:-.12,z:0,gz:0,out:false});lens();rebuild()};
+// Sockets and lights in each kind of room, from the technical specification. It gives numbers, not positions, so none are drawn on the walls.
+const POINTS={Entrance:[1,1],'Living room':[3,2],Dining:[1,1],Kitchen:[8,1,'4 of the sockets have their own circuits'],'Main bedroom':[5,1],Bedroom:[4,1,'In each of the other bedrooms'],'Safe room (mamad)':[4,1],Corridor:[1,1],'Main shower room':[1,1,'Splash-proof socket'],Bathroom:[1,1,'Splash-proof socket'],Balcony:[3,2,'1 of the sockets is splash-proof'],'Utility room':[2,1,'Each socket has its own circuit']};
+// the plans name the main bedroom only in two of the duplexes; elsewhere which one it is stays open
+const aptPlans=()=>apt().lv.map(i=>M.plans[lvl[i].plan]);
+const socketsIn=r=>{const n=r.labs[0][0];if(n==='Bedroom')return aptPlans().some(p=>p.rooms.some(q=>q.z===r.z&&q.labs[0][0]==='Main bedroom'))?4:ltr('4–5');if(n==='Living room and kitchen')return 11;return r.labs.reduce((s,[k])=>s+(POINTS[k==='Sun balcony'?'Balcony':k]?.[0]||0),0)};
+const pointsB=()=>btn(say('Sockets and lights'),points);
+function points(){sheet(say('Sockets and lights'),el('p',{textContent:say('How many each kind of room gets, from the technical specification of January 2021. Where they go is not known yet, so the model does not show them.')}),el('table',{},el('tr',{},...['Room','Sockets','Lights'].map(h=>el('th',{textContent:say(h)}))),...Object.entries(POINTS).map(([k,[s,l,note]])=>{const c=el('td',{textContent:say(k)});if(note)c.append(el('small',{textContent:say(note)}));return el('tr',{},c,el('td',{textContent:s}),el('td',{textContent:l}))})),el('p',{textContent:say('The specification was written for the new apartments of the current owners. Apartments the developer sells may differ.')}))}
 const mailB=()=>btn(say('Mailboxes'),()=>go({furn:true},()=>{st.furn=true;lookAt(PLACES[st.place].mail)}));
 const doorsB=()=>btn(say('Cupboards'),()=>{st.doors=!st.doors;const w={...walk};if(st.doors&&(walk.room===aptRooms()[0]||walk.room?.out)&&!walk.out)return lookAt(PLACES[st.place].cups);rebuild();Object.assign(walk,w);if(!free(walk.x,walk.y))goRoom(walk.room)},{on:st.doors,l:say('Open the cupboard doors')});
 const entranceB=p=>btn(say(PLACES[p].name),()=>enter(p),{l:say('Walk into: {0}',say(PLACES[p].name))});
@@ -316,7 +323,7 @@ function ui(){const X=$('#ctx'),E=$('#extra'),all=()=>[...X.querySelectorAll('bu
   if(st.floor==='B1'||st.floor==='G')E.append(el('p',{className:'facts',textContent:say(st.floor==='G'?'Ground floor, level with Hayun St':'Basement 1 and the Motzkin St lobby')}));
   if(!/^[BR]/.test(st.floor))E.append(onFloor(st.floor,n=>{st.sel=true;st.auto=false;open('apt',{n,lv:st.floor})}));
   const k=[];if(BYLEVEL[st.floor])k.push(entranceB(BYLEVEL[st.floor]));if(/^B/.test(st.floor))k.push(garageB(say('Parking spots and driving in'),'-'+st.floor[1]));if(!/^[BR]/.test(st.floor))k.push(furnB(),cutB());if(k.length)E.append(wrap(...k))}
- else if(m==='apt'){X.append(row(chooser(),btn(say('Room sizes'),sizes)));const r=wrap(furnB(),cutB());if(a.lv.length>1)for(const i of a.lv)r.append(btn(say('Floor {0}',i),()=>go({lv:i},()=>{st.lv=i;rebuild();frame()}),{on:i===aptLv()}));const f=row(facts(),N.shareB());f.classList.add('ends');E.append(f,r)}
+ else if(m==='apt'){X.append(row(chooser(),btn(say('Room sizes'),sizes)));const r=wrap(furnB(),cutB(),pointsB());if(a.lv.length>1)for(const i of a.lv)r.append(btn(say('Floor {0}',i),()=>go({lv:i},()=>{st.lv=i;rebuild();frame()}),{on:i===aptLv()}));const f=row(facts(),N.shareB());f.classList.add('ends');E.append(f,r)}
  else{const s=scroll();if(a.lv?.length>1&&!st.place)for(const i of a.lv)if(i!==aptLv())s.append(btn(say(i==='10'?'Stairs up':'Stairs down'),()=>go({lv:i},()=>{st.lv=i;rebuild();goRoom(aptRooms()[0])}),{p:1}));const cnt={};aptRooms().forEach((r,i)=>{const n=say(rname(r));cnt[n]=(cnt[n]||0)+1;const b=btn(n+(cnt[n]>1?' '+cnt[n]:''),()=>goRoom(r),{on:r===walk.room});b.dataset.room=i;s.append(b)});X.append(s);requestAnimationFrame(()=>centre(s));
   E.append(row(chooser(),N.shareB()),wrap(furnB(),...(st.place?[doorsB(),mailB()]:[N.viewB()])));if(st.place)E.append(el('p',{className:'credit',textContent:say('The plans show the rooms, cupboards, bins and bicycles. The mailboxes, their position and the equipment are illustrative.')}))}
  const extra=E.childNodes.length>0;E.hidden=!more||!extra;$('#more').hidden=!extra;$('#more').setAttribute('aria-expanded',String(more));$('#dock').classList.toggle('more',more&&extra);
@@ -328,7 +335,7 @@ const behind=()=>[canvas,$('#top'),$('#joy'),$('#zoom'),$('#dock')];
 function close_(){if($('#sheet').hidden)return;$('#sheet').hidden=true;for(const e of behind())e.inert=false;back?.focus?.()}
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')close_()};addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#sheet').hidden)close_();else if(!$('#sun').hidden){const f=$('#sun').contains(document.activeElement);sunPanel(false);light();if(f)$('#sunb').focus()}});
 function sizes(){const a=apt(),t=el('table',{},el('tr',{},...['Room','Size','Area'].map(h=>el('th',{textContent:say(h)}))));for(const id of a.lv){const p=M.plans[lvl[id].plan];if(a.lv.length>1)t.append(el('tr',{},el('th',{colSpan:3,textContent:say('Floor {0}',id)})));for(const r of p.rooms.filter(r=>r.z===a.z))t.append(el('tr',{},el('td',{textContent:say(rname(r))}),el('td',{textContent:r.out||!rect(r)?say('irregular'):dims(r.b,2)}),el('td',{textContent:m2(r.a)})))}
- sheet(say('Apartment {0}',a.n),facts(),t,el('p',{textContent:say('Measured between unfinished walls in the drawings. Ceiling height is {0}, before any lowered ceilings.',say(a.lv[0]==='9'?'2.70 m on floor 9 and 2.67 m on floor 10':a.lv[0]==='G'?'2.70 m or more':'2.67 m'))}))}
+ sheet(say('Apartment {0}',a.n),facts(),t,el('p',{textContent:say('Total and balcony areas are from the architect’s table of 7 December 2026, based on the permit plans.')}),el('p',{textContent:say('Measured between unfinished walls in the drawings. Ceiling height is {0}, before any lowered ceilings.',say(a.lv[0]==='9'?'2.70 m on floor 9 and 2.67 m on floor 10':a.lv[0]==='G'?'2.70 m or more':'2.67 m'))}))}
 function sunPanel(on){$('#sun').hidden=!on;$('#sunb').setAttribute('aria-expanded',String(on));if(!on)play(false)}
 $('#sunb').onclick=()=>{sunPanel($('#sun').hidden);light()};
 $('#eveb').onclick=()=>{play(false);const[,b]=dayOf(st.season);st.hour=$('#eveb').getAttribute('aria-pressed')==='true'?9.5:b+.75;$('#hr').value=st.hour;light()};
