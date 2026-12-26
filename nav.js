@@ -37,7 +37,7 @@ export function route(P,from,to,extra=[]){const{B,D}=grid(P,extra),cell=([x,y])=
  // round the corners, never into a wall
  const at=(x,y)=>ok(Math.floor((y-GY)/STEP)*NX+Math.floor((x-GX)/STEP));for(let t=0;t<60;t++)L=L.map((p,i)=>{if(!i||i===L.length-1)return p;const q=[(L[i-1][0]+2*p[0]+L[i+1][0])/4,(L[i-1][1]+2*p[1]+L[i+1][1])/4];return at(...q)?q:p});
  return L}
-class Track{constructor(p){this.p=p;this.s=[0];for(let i=1;i<p.length;i++)this.s.push(this.s[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));this.L=this.s.at(-1)}
+class Track{constructor(p){this.p=p;this.s=[0];for(let i=1;i<p.length;i++)this.s.push(this.s[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));this.L=this.s[this.s.length-1]}
  at(d){d=cl(d,0,this.L);let i=1;while(i<this.s.length-1&&this.s[i]<d)i++;if(this.p.length<2)return[...this.p[0]];const k=(d-this.s[i-1])/(this.s[i]-this.s[i-1]||1);return[mix(this.p[i-1][0],this.p[i][0],k),mix(this.p[i-1][1],this.p[i][1],k)]}}
 
 export function nav(A){const{st,M,lvl,APT,walk,say,el,btn,calm}=A;

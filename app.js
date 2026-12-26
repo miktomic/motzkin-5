@@ -1,11 +1,11 @@
 import * as T from './three.module.min.js?v=188';
-import {DICT} from './i18n.js?v=188';
-import {surround,cutU} from './surround.js?v=188';
-import {nav} from './nav.js?v=188';
-import {OUT as OL,outside,loadOut,dusk} from './outside.js?v=188';
-import {finishes,planting} from './look.js?v=188';
-import {PLACES,BYLEVEL,lobbyMats,build,doors,porch,porchThings,signs as plates,ground,areas as lobbyAreas} from './lobby.js?v=188';
-import {surfaces,paintTextures,detail,handled,loadGI,useGI,GI,patch,Shapes} from './interior.js?v=188';
+import {DICT} from './i18n.js?v=190';
+import {surround,cutU} from './surround.js?v=190';
+import {nav} from './nav.js?v=190';
+import {OUT as OL,outside,loadOut,dusk} from './outside.js?v=190';
+import {finishes,planting} from './look.js?v=190';
+import {PLACES,BYLEVEL,lobbyMats,build,doors,porch,porchThings,signs as plates,ground,areas as lobbyAreas} from './lobby.js?v=190';
+import {surfaces,paintTextures,detail,handled,loadGI,useGI,GI,patch,Shapes} from './interior.js?v=190';
 const LANGS={en:'English',he:'עברית',ru:'Русский'};
 let lang=null;try{lang=localStorage.getItem('lang')}catch{}
 if(!LANGS[lang])lang={he:'he',iw:'he',ru:'ru'}[(navigator.language||'').slice(0,2)]||'en';
@@ -17,7 +17,8 @@ const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);for(
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let M,SUR;
 document.documentElement.lang=lang;document.documentElement.dir=lang==='he'?'rtl':'ltr';document.title=say('Motzkin 5 building model');$('#load p').textContent=say('Loading the building…');
-try{[M,SUR]=await Promise.all(['model.json','surround.json'].map(async f=>(await fetch(f)).json()))}catch(e){$('#load').innerHTML=`<p>${say('The model data did not load. Reload the page to try again.')}</p>`;throw e}
+// index.html asks for the model data right away, before this file has arrived
+try{[M,SUR]=await window.modelData}catch(e){$('#load').innerHTML=`<p>${say('The model data did not load. Reload the page to try again.')}</p>`;throw e}
 const canvas=$('#c');let R;
 try{R=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})}catch(e){$('#load').innerHTML=`<p>${say('This browser cannot show 3D graphics. Try the current Safari or Chrome.')}</p>`;throw e}
 R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.shadowMap.autoUpdate=false;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.25;R.localClippingEnabled=true;
@@ -114,7 +115,7 @@ const site=new T.Group,signs=[];S.add(site);
 const around=surround(SUR,{MAT,std,Shapes,Buf,prism});site.add(around.group);const pots=planting({M,around});site.add(pots);
 const yard={};for(const[p,q]of Object.entries(PLACES)){const s=new Shapes(Buf,prism),t=new Shapes(Buf,prism);porch(p,s);porchThings(p,t);const y=lvl[q.lv[0]].ffl*C;for(const[k,b]of[['fixed',s.b],['things',t.b]]){const g=meshes(b,new T.Group);g.position.y=y;site.add(g);(yard[k]??=[]).push(g)}}
 {const own=new Set(Object.values(MAT)),done=new Set;around.group.traverse(o=>{const m=o.material;if(m?.isMeshStandardMaterial&&!own.has(m)&&!done.has(m)){done.add(m);outside(m)}});pots.traverse(o=>{if(o.material&&!own.has(o.material)&&!done.has(o.material)){done.add(o.material);outside(o.material)}})}
-OL.oFl.value=M.levels.slice(0,14).map(l=>l.ffl*C);loadOut().then(()=>light()).catch(()=>{});
+OL.oFl.value=M.levels.slice(0,14).map(l=>l.ffl*C);const lit=loadOut().then(()=>light()).catch(()=>{});
 // ---------- highlight + picking
 const world=new T.Group;S.add(world);const picks=new T.Group;picks.visible=false;S.add(picks);
 const hiM=new T.MeshBasicMaterial({color:'#e0642f',transparent:true,opacity:.42,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),hi=new T.Group;S.add(hi);
@@ -146,13 +147,23 @@ function clip(z){CP.constant=(lvl[st.mode==='floors'?st.floor:aptLv()].ffl+z+.2)
 // ---------- loaders
 // A view's first drawing blocks the page (geometry, then shaders), so the card has to be on screen before
 // that work starts. Its room daylight is a download, so the view is usable meanwhile and only a pill shows.
+// The first time a device meets a shader it has to compile it, which can take a phone a fifth of a second each. Drawing
+// waits for them one by one; here everything in view is handed over together, so the device can work on them side by side.
+// cubed: for the small pictures the reflections and the room light are made from, which use shaders of their own
+// hold: nothing moves or is drawn until the shaders of the newest view are ready
+let hold=false,warmN=0;
+function warm(cubed){const L=[],tm=R.toneMapping,rt=R.getRenderTarget();S.traverseVisible(o=>{if(o.isMesh||o.isLine||o.isPoints||o.isSprite)L.push(o)});
+ try{if(cubed){R.toneMapping=T.NoToneMapping;R.setRenderTarget(cubeT,0)}R.compile({traverse:f=>L.forEach(f),traverseVisible(){}},cam,S)}finally{R.toneMapping=tm;R.setRenderTarget(rt)}
+ // the list is read afresh each time: views can change and the graphics can be reset while this waits
+ const end=performance.now()+15000;return new Promise((ok,no)=>{const look=()=>{try{if(R.info.programs.every(p=>p.isReady())||performance.now()>end)ok();else setTimeout(look,16)}catch(e){no(e)}};look()})}
+async function warmed(){const n=++warmN;hold=true;try{place();await Promise.all(st.mode==='walk'?[warm(),warm(true)]:[warm()])}catch(e){console.warn(e)}finally{if(n===warmN){hold=false;kick()}}}
 const seen=new Set,ready=s=>[...seen].some(k=>{const[m,,l,z,f]=k.split(',');return !s.place&&m==='walk'&&lvl[l]?.plan===lvl[s.lv].plan&&z===APT[s.n].z&&f===String(s.furn)});let jobs=[],giWait=false;
 const viewKey=s=>{const a=s.place?PLACES[s.place]:APT[s.n||1],f=s.mode==='floors';return[s.mode,s.tour?1:'',...(s.mode==='building'?[]:[f?s.floor:a.lv.includes(s.lv)?s.lv:a.lv[0],f?'':a.z,s.furn,s.cut])].join()};
 function busy(c,t){const b=$('#busy'),x=$('#busyt');t=c?t:'';if(x.textContent!==t)x.textContent=t;if(b.className===c)return;b.className=c;b.firstChild.hidden=!c}
 // change: the parts of st that fn is about to set
 function go(change,fn){const s={...st,...change};if(!jobs.length&&(seen.has(viewKey(s))||st.view&&s.lv&&ready(s)))return fn();jobs.push(fn);
  busy('draw',s.mode==='building'?say('Loading the building…'):s.mode==='floors'?say('Loading the floor…'):s.place?say('Loading the entrance…'):say('Loading apartment {0}…',s.n||1));
- if(jobs.length===1)requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{const q=jobs;jobs=[];for(const f of q)f();kick()},30)))}
+ if(jobs.length===1)requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{const q=jobs;jobs=[];for(const f of q)f();warmed()},30)))}
 // after each drawn frame
 function settle(){$('#load')?.remove();if(jobs.length)return;seen.add(viewKey(st));busy(giWait?'sun':'',say('Adding daylight…'))}
 function rebuild(){
@@ -168,7 +179,7 @@ function rebuild(){
  if(m==='apt'){site.visible=false;const id=aptLv(),z=apt().z,cut=st.cut?FC:1e9;world.add(group(id,'ext',z,cut),group(id,'int',z,cut));if(st.furn)world.add(group(id,'furn',z,cut))}
  if(m==='walk'&&walk.out){const k=lvl[aptLv()],z=apt().z;for(const l of M.levels)if(l.i<k.i)world.add(group(l.id,'ext'));world.add(group(k.id,'ext',0,FC),...inner(k.id,0,FC));if(st.furn)world.add(group(k.id,'furn',z,FC))}
  else if(m==='walk'){for(const l of M.levels)world.add(group(l.id,'ext'));if(st.far){MAT.glass.opacity=1;const k=apt().z==='N'?'B1':'G';if(!st.place&&!apt().lv.includes(k)){world.add(...inner(k));if(st.furn)world.add(group(k,'furn',PLACES[BYLEVEL[k]].z))}}for(const i of apt().lv){world.add(...inner(i));if(st.furn)world.add(group(i,'furn',apt().z))}}
- if(m==='building'||m==='floors')for(const p of picks.children)if(p.userData.n===st.n&&st.sel&&m==='building'){const h=new T.Mesh(p.geometry,hiM);h.position.copy(p.position);h.renderOrder=3;hi.add(h)}
+ if(m==='building'||m==='floors')for(const p of picks.children)if(p.userData.n===st.n&&picked()&&st.sel&&m==='building'){const h=new T.Mesh(p.geometry,hiM);h.position.copy(p.position);h.renderOrder=3;hi.add(h)}
  if(m!=='building'){const l=lvl[m==='floors'?st.floor:aptLv()];const pl=m==='walk'&&st.place;if(pl||M.plans[l.plan].rooms.length){const tk=giTk={};giWait=true;loadGI(pl?PLACES[pl].gi:l.plan,pl||st.furn?1:0,q=>{if(tk!==giTk)return;giWait=false;kick();if(!q.a||st.far&&!pl)return;useGI(q,l.ffl,!pl&&l.plan==='p0');envKey='';light()})}}
  light();labels();ui();N.drawMap();man.visible=m==='walk'&&walk.out;kick()}
 let giTk=null;
@@ -214,14 +225,14 @@ const man=new T.Group;S.add(man);{const c=document.createElement('canvas');c.wid
 const OUT=1.15;
 // what the windows and glass railings reflect: the street around the building, taken from its middle
 let mirrorKey='',mirrorT=0,mirror=null;
-function reflect(){const on=st.mode==='building'||st.far;if(!on){MAT.glass.envMap=MAT.rail.envMap=null;return}MAT.glass.envMap=MAT.rail.envMap=mirror?.texture??null;const k=[st.hour,st.season].join();if(k===mirrorKey||st.play||st.tour||jobs.length)return;clearTimeout(mirrorT);mirrorT=setTimeout(()=>{if(st.mode!=='building'||st.play)return;mirrorKey=k;const w=[world,hi,pots,path].map(o=>[o,o.visible]);for(const[o]of w)o.visible=false;cube.position.set(20,14,-4);const c=cutU.value.w;cutU.value.w=0;R.toneMapping=T.NoToneMapping;const sh=R.shadowMap.needsUpdate;R.shadowMap.needsUpdate=false;cube.update(R,S);R.shadowMap.needsUpdate=sh;R.toneMapping=T.ACESFilmicToneMapping;cutU.value.w=c;for(const[o,v]of w)o.visible=v;mirror?.dispose();mirror=pm.fromCubemap(cubeT.texture);kick()},350)}
+function reflect(){const on=st.mode==='building'||st.far;if(!on){MAT.glass.envMap=MAT.rail.envMap=null;return}MAT.glass.envMap=MAT.rail.envMap=mirror?.texture??null;const k=[st.hour,st.season].join();if(k===mirrorKey||st.play||st.tour||fly||jobs.length)return;clearTimeout(mirrorT);mirrorT=setTimeout(async()=>{const no=()=>st.mode!=='building'||st.play||fly||hold;if(no())return;mirrorKey=k;const w=[world,hi,glow,pots,path],hide=()=>{const v=w.map(o=>o.visible);for(const o of w)o.visible=false;return()=>w.forEach((o,i)=>o.visible=v[i])};{const back=hide();let p;try{p=warm(true)}catch{}finally{back()}await p?.catch(()=>{})}if(mirrorKey!==k)return;if(no()){mirrorKey='';return}const back=hide();cube.position.set(20,14,-4);const c=cutU.value.w;cutU.value.w=0;R.toneMapping=T.NoToneMapping;const sh=R.shadowMap.needsUpdate;R.shadowMap.needsUpdate=false;cube.update(R,S);R.shadowMap.needsUpdate=sh;R.toneMapping=T.ACESFilmicToneMapping;cutU.value.w=c;back();mirror?.dispose();mirror=pm.fromCubemap(cubeT.texture);kick()},350)}
 // The light of a room is six small pictures of it plus a filter. In mid-walk that is spread over seven frames, so a
 // doorway costs no pause; the last few rooms are kept.
 const envs=new Map;let bake=null;
 const lightCam=(f)=>{const e=S.environment,tm=R.toneMapping;S.environment=envOut;R.toneMapping=T.NoToneMapping;around.detail.visible=false;f();around.detail.visible=true;R.toneMapping=tm;S.environment=e};
 const forgetEnvs=()=>{for(const e of envs.values())if(e!==envIn)e.dispose();envs.clear();bake=null;envKey=''};
 function useEnv(k,e){const old=envIn;envIn=e;envKey=k;envs.delete(k);envs.set(k,e);for(const[q,v]of envs){if(envs.size<=4)break;if(v!==e){envs.delete(q);v.dispose()}}if(old&&old!==e&&![...envs.values()].includes(old))old.dispose();S.environment=e.texture}
-function roomEnv(){const r=aptRooms().find(r=>pip(walk.x,walk.y,r.ring));if(r&&r!==walk.room){walk.room=r;if(!st.tour)$('#sub').textContent=subtitle(r)}
+function roomEnv(){if(hold){S.environment=envIn?.texture||envOut;return}const r=aptRooms().find(r=>pip(walk.x,walk.y,r.ring));if(r&&r!==walk.room){walk.room=r;if(!st.tour)$('#sub').textContent=subtitle(r)}
  if(st.far||st.tour&&!r){bake=null;S.environment=envOut;return}if(envIn)S.environment=envIn.texture;if(st.tour&&envIn&&walk.room!==aptRooms()[0]){bake=null;return}const k=[st.place||st.n,st.doors,aptLv(),aptRooms().indexOf(r),st.furn,GI.on.value,st.play?'p'+Math.round(st.hour/1.5):st.hour,st.season].join();if(!r||r.out&&envIn)return;if(k===envKey){bake=null;return}
  if(envs.has(k)){bake=null;return useEnv(k,envs.get(k))}
  if(bake?.k!==k){bake={k,i:0};cube.position.set(walk.x*C,cam.position.y-.15,-walk.y*C)}
@@ -254,12 +265,17 @@ const CITY='https://petah-tikva.maps.arcgis.com/apps/webappviewer/index.html?id=
 const LB=$('#labels');let lbs=[];
 function labels(){LB.textContent='';lbs=[];const add=(t,s,x,y,z,p)=>{const e=el('div',{className:'lb'},t);if(s)e.append(el('small',{textContent:s}));LB.append(e);lbs.push({e,v:new T.Vector3(x*C,z*C,-y*C),p,w:e.offsetWidth,h:e.offsetHeight})};
  if(st.mode==='building'&&!st.tour){for(const t of SUR.plan||[])if(t.fl){const f=t.parts[0][0],n=f.length/2;let x=0,y=0;for(let i=0;i<f.length;i+=2){x+=f[i]/n;y+=f[i+1]/n}add(say('Planned: {0} floors',t.fl),say('up to {0} m',t.top),x,y,4800,t.top)}
-  add(say('Planned: {0} floors',8),say('Motzkin 7, size approximate'),3065,2000,1500,200)}
+  // the neighbour's label sits in front of our building, so until an apartment is picked only ours has one
+  if(fresh()){add(say('Motzkin 5'),say('our building'),2000,400,TOP,1e4);lbs[lbs.length-1].e.classList.add('me')}else add(say('Planned: {0} floors',8),say('Motzkin 7, size approximate'),3065,2000,1500,200)}
  if(st.mode==='apt'){const f=lvl[aptLv()].ffl;for(const r of aptRooms()){const c=[(r.b[0]+r.b[2])/2,(r.b[1]+r.b[3])/2],big=r.labs.length>1;const lx=big?r.labs.find(l=>/Living/.test(l[0])):null;const sz=big||r.out||!rect(r)?m2(r.a):dims(r.b);add(say(rname(r)),sz,big?c[0]+60:lx?lx[2]:c[0],big?lx[3]-20:c[1],f+90,r.a)}}
  if(st.mode==='floors'){const l=lvl[st.floor],P=M.plans[l.plan];for(const[z,n]of Object.entries(l.apts)){const q=P.zones[z];let x=0,y=0;for(let i=0;i<q.length;i+=2){x+=q[i];y+=q[i+1]}add(say('Apt {0}',n),m2(M.area[l.plan][z][0]),x/q.length*2,y/q.length*2,l.ffl+150,100)}}}
 const rect=r=>r.a*1e4/((r.b[2]-r.b[0])*(r.b[3]-r.b[1]))>.88;
+// an apartment that is only shown because none was picked does not count
+function picked(){return!!st.n&&!st.auto}
+const fresh=()=>st.mode==='building'&&!st.tour&&!st.towers&&!picked();
+const TOP=Math.max(...M.levels.map(l=>l.ceil))+330;
 const tv=new T.Vector3;
-function putLabels(){const W=innerWidth,H=innerHeight,done=['#head','#sunb','#eveb','#lang','#zin','#zout'].map(q=>$(q).getBoundingClientRect()).map(q=>[q.left,q.top,q.right,q.bottom]);for(const l of[...lbs].sort((a,b)=>b.p-a.p)){tv.copy(l.v).project(cam);const x=(tv.x*.5+.5)*W,y=(-tv.y*.5+.5)*H-(shift()*H);let ok=tv.z<1&&x>0&&x<W;const X=Math.max(l.w/2+8,Math.min(W-l.w/2-8,x)),b=[X-l.w/2,y-l.h/2,X+l.w/2,y+l.h/2];if(done.some(d=>b[0]<d[2]&&b[2]>d[0]&&b[1]<d[3]&&b[3]>d[1]))ok=false;l.e.style.visibility=ok?'visible':'hidden';if(ok){done.push(b);l.e.style.transform=`translate(${b[0].toFixed(1)}px,${b[1].toFixed(1)}px)`}}}
+function putLabels(){const W=innerWidth,H=innerHeight,done=(fly?['#head']:['#head','#sunb','#eveb','#lang','#zin','#zout']).map(q=>$(q).getBoundingClientRect()).map(q=>[q.left,q.top,q.right,q.bottom]);for(const l of[...lbs].sort((a,b)=>b.p-a.p)){tv.copy(l.v).project(cam);const x=(tv.x*.5+.5)*W,y=(-tv.y*.5+.5)*H-(shift()*H);let ok=tv.z<1&&x>0&&x<W;const X=Math.max(l.w/2+8,Math.min(W-l.w/2-8,x)),b=[X-l.w/2,y-l.h/2,X+l.w/2,y+l.h/2];if(done.some(d=>b[0]<d[2]&&b[2]>d[0]&&b[1]<d[3]&&b[3]>d[1]))ok=false;l.e.style.visibility=ok?'visible':'hidden';if(ok){done.push(b);l.e.style.transform=`translate(${b[0].toFixed(1)}px,${b[1].toFixed(1)}px)`}}}
 const shift=()=>0;
 // ---------- interface
 const btn=(t,f,o={})=>el('button',{className:'btn'+(o.p?' p':''),textContent:t,onclick:f,...(o.on!==undefined?{'aria-pressed':String(o.on)}:{}),...(o.l?{'aria-label':o.l}:{})});
@@ -284,7 +300,7 @@ const open=(m,change={})=>{change={place:null,...(m==='floors'&&st.mode!=='floor
 function ui(){const X=$('#ctx'),F=document.activeElement,had=X.contains(F)?[F.tagName,F.getAttribute('aria-label')||(F.tagName==='BUTTON'?F.textContent:''),[...X.querySelectorAll('button,select')].indexOf(F)]:null;X.textContent='';const m=st.mode,a=apt();for(const b of $('#tabs').children)b.setAttribute('aria-pressed',b.dataset.m===m);N.address();$('#joy').hidden=m!=='walk'||st.view||!!st.tour;$('#zoom').hidden=st.view||!!st.tour;$('#sunb').hidden=$('#eveb').hidden=m==='apt'||!!st.tour;if(m==='apt'||st.tour){$('#sun').hidden=true;$('#sunb').setAttribute('aria-expanded','false');play(false)}
  $('#sub').textContent=m==='building'?say('Tap an apartment to select it'):m==='floors'?(st.floor==='B1'?say('Basement 1 and the Motzkin St lobby'):st.floor==='G'?say('Ground floor, level with Hayun St'):fname(st.floor)):m==='walk'&&aptRooms().includes(walk.room)?subtitle(walk.room):st.place?say(a.name):say('Apartment {0}: {1}',a.n,where(a));
  if(st.tour)N.tourUI(X);else if(st.view)N.viewUI(X);
- else if(m==='building')X.append(el('div',{className:'row'},chooser(),...(st.n?[btn(say('Go in'),()=>open('walk'),{p:1})]:[])),...(st.n?[facts()]:[]),el('div',{className:'row wrap'},N.tourB(),entranceB('M'),entranceB('H'),garageB(say('Parking garage')),...(SUR.plan?[btn(say('Planned towers'),()=>{st.towers=!st.towers;light();ui();frame()},{on:!!st.towers,l:say('Show the towers planned at the end of Motzkin Street')})]:[])),el('p',{className:'credit',textContent:say(st.towers?'Light blue towers are approved but not built.':'Finishes and planting are illustrative until the builder confirms them. Nearby buildings are approximate. Light blue towers are approved but not built.')}),el('div',{className:'row cr'},N.sourcesB(),el('p',{className:'credit',dir:'ltr'},el('a',{href:'https://www.openstreetmap.org/copyright',target:'_blank',rel:'noopener',textContent:'© OpenStreetMap'}),', Overture Maps, ',el('a',{href:CITY,target:'_blank',rel:'noopener',textContent:say('Petah Tikva Municipality')}))));
+ else if(m==='building')X.append(...(fresh()?[el('div',{className:'pickme'},el('h2',{textContent:say('Pick an apartment')}),el('p',{textContent:say('Tap it on the building or choose it here.')}))]:[]),el('div',{className:'row'+(fresh()?' first':'')},chooser(),...(picked()?[btn(say('Go in'),()=>open('walk'),{p:1})]:[])),...(picked()?[facts()]:[]),el('div',{className:fresh()?'scroll':'row wrap'},N.tourB(),entranceB('M'),entranceB('H'),garageB(say('Parking garage')),...(SUR.plan?[btn(say('Planned towers'),()=>{st.towers=!st.towers;light();labels();ui();frame()},{on:!!st.towers,l:say('Show the towers planned at the end of Motzkin Street')})]:[])),el('p',{className:'credit',textContent:say(st.towers?'Light blue towers are approved but not built.':'Finishes and planting are illustrative until the builder confirms them. Nearby buildings are approximate. Light blue towers are approved but not built.')}),el('div',{className:'row cr'},N.sourcesB(),el('p',{className:'credit',dir:'ltr'},el('a',{href:'https://www.openstreetmap.org/copyright',target:'_blank',rel:'noopener',textContent:'© OpenStreetMap'}),', Overture Maps, ',el('a',{href:CITY,target:'_blank',rel:'noopener',textContent:say('Petah Tikva Municipality')}))));
  if(m==='floors'){const s=el('div',{className:'scroll'});for(const l of[...M.levels])s.append(btn({B3:ltr('−3'),B2:ltr('−2'),B1:ltr('−1'),G:say('Ground'),R:say('Roof')}[l.id]||l.id,()=>go({floor:l.id},()=>{st.floor=l.id;const nn=st.n&&Object.entries(l.apts).find(([z])=>z===apt().z);if(nn){st.n=nn[1];st.lv=l.id}rebuild();frame()}),{on:l.id===st.floor,l:fname(l.id)}));X.append(s);requestAnimationFrame(()=>{const o=s.querySelector('[aria-pressed=true]');if(o){const p=o.getBoundingClientRect(),q=s.getBoundingClientRect();s.scrollLeft+=p.left+p.width/2-q.left-q.width/2}});
    if(BYLEVEL[st.floor])X.append(el('div',{className:'row'},entranceB(BYLEVEL[st.floor])));
    if(/^B/.test(st.floor))X.append(el('div',{className:'row'},garageB(say('Parking spots and driving in'),'-'+st.floor[1])));
@@ -373,17 +389,33 @@ function step(dt){const on=(a,b)=>keys[a]||keys[b]?1:0,ease=(v,to,tau)=>calm?to:
 const fullRes=()=>Math.min(devicePixelRatio,2),motionRes=()=>Math.max(Math.min(1,fullRes()),Math.min(fullRes()*pace.k,Math.sqrt(8e6/(innerWidth*innerHeight))));
 const pace={k:1,win:[],was:0,tries:0,off:false,at:0,run:0};
 function setRes(r){if(Math.abs(R.getPixelRatio()-r)<.01)return;R.setPixelRatio(r);pace.win=[];pace.run=0;kick()}
-function measure(gap){if(pace.off||st.play||jobs.length||++pace.run<6)return;pace.win.push(gap);if(pace.win.length<40)return;
+function measure(gap){if(pace.off||fly&&!fly.go||st.play||jobs.length||++pace.run<6)return;pace.win.push(gap);if(pace.win.length<40)return;
  const w=pace.win,mean=w.reduce((a,b)=>a+b)/w.length,slow=w.filter(g=>g>21).length;pace.win=[];
  if(slow<=4){pace.was=pace.tries=0;return}
  // two rounds of fewer pixels did not help: something else sets the pace (a phone saving power), so keep them all
  if(pace.was){if(mean<=pace.was*.93)pace.tries=0;else if(++pace.tries>1){pace.k=1;pace.off=true;return}}else pace.was=mean;
  if(motionRes()>Math.min(1,fullRes())+.01)pace.k=motionRes()*.75/fullRes()}
+// ---------- the first visit: a short flight over the neighbourhood that ends at our building, then a sweep over its apartments
+let fly=null,painted=()=>{};
+function intro(){if(calm||location.search||!fresh())return;try{if(localStorage.getItem('flown'))return}catch{}
+ fly={u:0,go:false,s:{yaw:goal.yaw-2.1,pitch:.62,dist:235,t:new T.Vector3(14,4,-10)}};document.body.classList.add('flying');aloft(0);
+ // set off once the light and the surfaces are in, or after a moment if the connection is slow
+ const all=Promise.all([lit,new Promise(r=>{painted=r})]);Promise.race([all,new Promise(r=>setTimeout(r,2500))]).then(()=>{if(fly)fly.go=true;kick()})}
+// the flight ends where the camera would stand anyway, also when the phone is turned on the way
+function aloft(u){const{s}=fly,e=goal,k=u*u*u*(u*(u*6-15)+10);orb.yaw=s.yaw+(e.yaw-s.yaw)*(1-(1-u)**2.2);orb.pitch=s.pitch+(e.pitch-s.pitch)*k;orb.dist=s.dist+(e.dist-s.dist)*k;orb.t.lerpVectors(s.t,e.t,k)}
+function flight(dt){if(!fly.go||$('#load'))return;fly.u=Math.min(1,fly.u+Math.min(dt,.25)/5.5);aloft(fly.u);dirty=true;if(fly.u>=1){land();sweep()}}
+function land(){fly=null;try{localStorage.setItem('flown','1')}catch{}document.body.classList.remove('flying');kick()}
+// light up the apartments floor by floor, to show that they can be picked
+const glow=new T.Group;S.add(glow);
+function sweep(i=0){const lv=[...M.levels].filter(l=>Object.keys(l.apts).length),l=lv[i];glow.clear();kick();if(!l||!fresh())return;for(const p of picks.children)if(Math.abs(p.position.y-l.ffl*C)<.01){const h=new T.Mesh(p.geometry,hiM);h.position.copy(p.position);h.renderOrder=3;glow.add(h)}setTimeout(sweep,130,i+1)}
+// a touch anywhere ends the flight; it does not pick what happens to be under the finger
+for(const k of['pointerdown','wheel','keydown'])addEventListener(k,e=>{if(!fly)return;land();if(k==='keydown')e.stopImmediatePropagation();else if(e.target===canvas){e.stopPropagation();if(k==='wheel')e.preventDefault()}},{capture:true,passive:false});
 let last=0,beat=0;
-function loop(t){requestAnimationFrame(loop);const gap=t-last,dt=Math.min(.1,gap/1000||.016);last=t;
+function loop(t){requestAnimationFrame(loop);const gap=t-last,dt=Math.min(.1,gap/1000||.016);last=t;if(hold)return;
  if(st.play&&t-beat>45){const[a,b]=dayOf(st.season);st.hour+=Math.min(.12,(t-beat)/1000)*(b-a+.6)/18;beat=t;if(st.hour>b+.3)st.hour=a-.3;$('#hr').value=st.hour;light()}
  if(st.tour){halt();walk.lift=rise();if(N.tick(dt))dirty=true}
  else if(st.mode==='walk'){const was=walk.go;if(N.eyeOff(dt))dirty=true;if(step(dt)||was!==walk.go)dirty=true;const d=walk.gz-walk.z;if(Math.abs(d)>.002){walk.z+=d*(1-Math.exp(-dt*7));if(Math.abs(walk.gz-walk.z)<=.002)walk.z=walk.gz;const o=walk.z>=1;if(o!==walk.out){walk.out=o;walk.face=walk.yaw;rebuild()}lens();dirty=true}if(st.place)crossed(18)}
+ else if(fly)flight(gap/1000);
  else{const k=1-Math.exp(-dt*6),e=Math.abs(goal.yaw-orb.yaw)+Math.abs(goal.pitch-orb.pitch)+Math.abs(goal.dist-orb.dist)*.1+goal.t.distanceTo(orb.t)*.1;if(e>.001){orb.yaw+=(goal.yaw-orb.yaw)*k;orb.pitch+=(goal.pitch-orb.pitch)*k;orb.dist+=(goal.dist-orb.dist)*k;orb.t.lerp(goal.t,k);dirty=true}}
  if(!dirty){pace.run=0;pace.win=[];if(t-pace.at>500&&!ptr.size)setRes(fullRes());if(!dirty)return}
  else if(t-pace.at<Math.max(120,gap*2)){measure(gap);setRes(motionRes())}
@@ -391,7 +423,7 @@ function loop(t){requestAnimationFrame(loop);const gap=t-last,dt=Math.min(.1,gap
 // lens: what a zoom changes. size also sets up the canvas again, which costs a frame
 let dockH=0;function size(){dockH=$('#dock').offsetHeight;R.setSize(innerWidth,innerHeight,false);lens();document.documentElement.style.setProperty('--dockh',dockH+'px');kick()}
 function lens(){const w=innerWidth,h=innerHeight;cam.aspect=w/h;cam.fov=st.mode==='walk'?(walk.out?50:walk.z>0?66+Math.min(walk.z,1)*26:66+walk.z*32):w/h<.85?48:42;const d=h<=480?78:dockH+10,wide=w>=900;cam.setViewOffset(w,h,wide&&st.mode!=='walk'?(document.documentElement.dir==='rtl'?190:-190):0,wide?0:st.mode==='walk'?Math.round(d*.3):Math.round((d-78)/2),w,h);cam.updateProjectionMatrix()}
-canvas.addEventListener('webglcontextlost',e=>e.preventDefault());canvas.addEventListener('webglcontextrestored',()=>{envOut=new T.PMREMGenerator(R).fromScene(envS,.02).texture;envs.clear();envIn=mirror=null;bake=null;envKey='';light();size()});
+canvas.addEventListener('webglcontextlost',e=>e.preventDefault());canvas.addEventListener('webglcontextrestored',()=>{envOut=new T.PMREMGenerator(R).fromScene(envS,.02).texture;envs.clear();envIn=mirror=null;bake=null;envKey='';hold=true;light();size();warmed()});
 addEventListener('resize',()=>{size();if(st.mode!=='walk')refit(true)});new ResizeObserver(size).observe($('#dock'));
 const _set=setMode;setMode=function(m){_set(m);size()};
 function setLang(l){lang=l;try{localStorage.setItem('lang',l)}catch{}const h=document.documentElement;h.lang=l;h.dir=l==='he'?'rtl':'ltr';document.title=say('Motzkin 5 building model');
@@ -399,6 +431,6 @@ function setLang(l){lang=l;try{localStorage.setItem('lang',l)}catch{}const h=doc
 const N=nav({places:PLACES,st,M,lvl,APT,walk,say,el,btn,calm,go,kick,ui:()=>ui(),size:()=>size(),rebuild:()=>rebuild(),setMode:m=>setMode(m),goRoom,sheet,close:close_,rname,fname,onFloor,lang:()=>lang,level:aptLv,rooms:aptRooms,eye:()=>{const l=lvl[aptLv()];return(l.ffl+(l.id==='G'&&walk.x>2531?35:0)+160)*C}});
 $('#lang').append(...Object.entries(LANGS).map(([value,textContent])=>el('option',{value,textContent,lang:value})));$('#lang').value=lang;setLang(lang);
 $('#lang').onchange=e=>{setLang(e.target.value);light();labels();ui();N.drawMap();size();if(st.mode==='apt'||st.mode==='floors')refit()};
-{const v=N.openLink();if(PLACES[v]){st.place=v;setMode('walk')}else if(v)setMode(v==='apt'?v:'walk');else rebuild();if(v==='out')N.viewOn(false);N.opened()}size();if(st.mode!=='walk')frame(true);requestAnimationFrame(loop);
-setTimeout(()=>paintTextures(()=>{forgetEnvs();kick()}),300);
-if(location.hostname==='localhost')window.__m={pace,bake:()=>bake,envs,move,cubeT,GI,zoom,MAT,st,walk,orb,goal,setMode:m=>setMode(m),rebuild,frame,goRoom,aptRooms,kick,R,APT,free,S,cam,T,site,M,lvl,world,hi,light,play,around,labels,sun,N};
+{const v=N.openLink();if(PLACES[v]){st.place=v;setMode('walk')}else if(v)setMode(v==='apt'?v:'walk');else rebuild();if(v==='out')N.viewOn(false);N.opened()}size();if(st.mode!=='walk')frame(true);intro();warmed();requestAnimationFrame(loop);
+setTimeout(()=>paintTextures(()=>{forgetEnvs();kick();painted()}),300);
+if(location.hostname==='localhost')window.__m={fly:()=>fly,pace,bake:()=>bake,envs,move,cubeT,GI,zoom,MAT,st,walk,orb,goal,setMode:m=>setMode(m),rebuild,frame,goRoom,aptRooms,kick,R,APT,free,S,cam,T,site,M,lvl,world,hi,light,play,around,labels,sun,N};

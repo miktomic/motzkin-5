@@ -1,7 +1,7 @@
 // Light around the building: how much sky each spot sees, where the evening lamps reach, and the rooms seen through the windows.
 // The two volumes in gi/ hold sky and lamp light on a grid: a fine one around the building, a coarse one for the streets.
 import * as T from './three.module.min.js?v=188';
-import {MAPS} from './interior.js?v=188';
+import {MAPS} from './interior.js?v=190';
 export const VOL={fine:{o:[-8,-4,-14.5],n:[118,90,44],c:.5,cols:12},far:{o:[-75,-6,-99],n:[127,20,127],c:1.5,cols:5}};
 // warmth left in the sky for a while after sunset
 export const dusk=alt=>Math.max(0,1-Math.abs(alt+.05)/.17);
@@ -9,7 +9,7 @@ const v3=a=>new T.Vector3(...a),blank=()=>{const t=new T.Data3DTexture(new Uint8
 export const OUT={oFA:{value:blank()},oFL:{value:dark()},oCA:{value:blank()},oCL:{value:dark()},oOn:{value:0},oFine:{value:1},oEve:{value:0},oDay:{value:1},oFr:{value:0},
  oF0:{value:v3(VOL.fine.o)},oFs:{value:v3(VOL.fine.n).multiplyScalar(VOL.fine.c)},oC0:{value:v3(VOL.far.o)},oCs:{value:v3(VOL.far.n).multiplyScalar(VOL.far.c)},oFl:{value:[]}};
 // atlas: height slices as tiles; upper half sky (amount, direction x, y), lower half direction z, lamps
-export async function loadOut(){await Promise.all([['fine','oFA','oFL'],['far','oCA','oCL']].map(async([k,A,L])=>{const im=await new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src=`gi/out-${k}.png`}),{n:[X,Y,Z],cols}=VOL[k],c=document.createElement('canvas'),w=c.width=im.width,h=c.height=im.height,g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);const d=g.getImageData(0,0,w,h).data,a=new Uint8Array(X*Y*Z*4),l=new Uint8Array(X*Y*Z);
+export async function loadOut(){await Promise.all([['fine','oFA','oFL'],['far','oCA','oCL']].map(async([k,A,L])=>{const im=await new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src=`gi/out-${k}.webp`}),{n:[X,Y,Z],cols}=VOL[k],c=document.createElement('canvas'),w=c.width=im.width,h=c.height=im.height,g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);const d=g.getImageData(0,0,w,h).data,a=new Uint8Array(X*Y*Z*4),l=new Uint8Array(X*Y*Z);
   for(let y=0;y<Y;y++){const tx=y%cols*X,ty=(y/cols|0)*Z;for(let z=0;z<Z;z++)for(let x=0;x<X;x++){const i=((ty+z)*w+tx+x)*4,j=i+h/2*w*4,o=z*X*Y+y*X+x;a[o*4]=d[i];a[o*4+1]=d[i+1];a[o*4+2]=d[i+2];a[o*4+3]=d[j];l[o]=d[j+1]}}
   const t=(b,f)=>{const q=new T.Data3DTexture(b,X,Y,Z);q.format=f;q.minFilter=q.magFilter=T.LinearFilter;q.unpackAlignment=1;q.needsUpdate=true;return q};OUT[A].value=t(a,T.RGBAFormat);OUT[L].value=t(l,T.RedFormat)}));OUT.ready=true}
 const DECL=`varying vec3 vOP;uniform highp sampler3D oFA,oFL,oCA,oCL;uniform float oOn,oFine,oEve,oDay,oFr;uniform vec3 oF0,oFs,oC0,oCs;uniform float oFl[14];
