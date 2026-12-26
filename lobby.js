@@ -3,7 +3,7 @@
 // The plans name each cupboard and room but do not draw what is inside, so the equipment itself is illustrative.
 // Plan units are cm; x runs toward Motzkin Street, y toward the west; heights are above the lobby floor.
 import * as T from './three.module.min.js?v=188';
-import {AREAS} from './lobby-walk.js?v=188';
+import {AREAS} from './lobby-walk.js?v=190';
 const C=.01,PI=Math.PI;
 const rect=(a,b,c,d)=>[a,b,c,b,c,d,a,d];
 const room=(name,ring,spot,o={})=>{let a=0,x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<ring.length;i+=2){const j=(i+2)%ring.length;a+=ring[i]*ring[j+1]-ring[j]*ring[i+1];x0=Math.min(x0,ring[i]);x1=Math.max(x1,ring[i]);y0=Math.min(y0,ring[i+1]);y1=Math.max(y1,ring[i+1])}return{z:'L',labs:[[name]],ring,b:[x0,y0,x1,y1],a:Math.abs(a)/2e4,spot,up:0,...o}};
