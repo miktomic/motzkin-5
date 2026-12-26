@@ -1,7 +1,7 @@
 // Light around the building: how much sky each spot sees, where the evening lamps reach, and the rooms seen through the windows.
 // The two volumes in gi/ hold sky and lamp light on a grid: a fine one around the building, a coarse one for the streets.
 import * as T from './three.module.min.js?v=188';
-import {MAPS} from './interior.js?v=190';
+import {MAPS} from './interior.js?v=194';
 export const VOL={fine:{o:[-8,-4,-14.5],n:[118,90,44],c:.5,cols:12},far:{o:[-75,-6,-99],n:[127,20,127],c:1.5,cols:5}};
 // warmth left in the sky for a while after sunset
 export const dusk=alt=>Math.max(0,1-Math.abs(alt+.05)/.17);

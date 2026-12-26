@@ -67,7 +67,9 @@ export class Shapes{
 const bb=p=>{const g=p[4];let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let i=0;i<g.length;i+=2){a=Math.min(a,g[i]);c=Math.max(c,g[i]);b=Math.min(b,g[i+1]);d=Math.max(d,g[i+1])}return[a,b,c,d]};
 const pip=(x,y,r)=>{let c=false;for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)if(r[i+1]>y!==r[j+1]>y&&x<(r[j]-r[i])*(y-r[i+1])/(r[j+1]-r[i+1])+r[i])c=!c;return c};
 const DONE=new Set(['wood','linen','pillow','sofa','sofaseat','rug','chair','dark','san','water','woodF','darkF','door','entry','stone','cabinet','steel']);
-export const handled=(P,p)=>DONE.has(p[0])&&(p[1]!=='C'||p[0]==='san');
+// a shower on the plans: the only tile drawn 4 cm high
+export const isShower=p=>p[0]==='tile'&&p[3]-p[2]===4&&p[1]!=='C';
+export const handled=(P,p)=>isShower(p)||DONE.has(p[0])&&(p[1]!=='C'||p[0]==='san');
 export function detail(P,plan,what,zone,cut,H,lights,Buf,prism){
  sd=4242;const S=new Shapes(Buf,prism),full=cut>9e8,F=what==='furn',base=x=>plan==='p0'&&x>2531?35:0,my=P.prims.filter(p=>handled(P,p)&&(!zone||p[1]===zone||(p[1]==='C'&&!zone)));
  const W=P._w??=P.prims.filter(p=>p[0]==='wall').map(p=>({b:bb(p),p})),GL=P._g??=P.prims.filter(p=>p[0]==='glass').map(p=>({b:bb(p),p}));
@@ -77,10 +79,38 @@ export function detail(P,plan,what,zone,cut,H,lights,Buf,prism){
  // side of a piece that faces into the room
  const face=([a,b,c,d],pref)=>{const mx=(a+c)/2,my_=(b+d)/2,o=[{ax:'x',at:b,n:-1,s0:a,s1:c,q:[mx,b-32]},{ax:'x',at:d,n:1,s0:a,s1:c,q:[mx,d+32]},{ax:'y',at:a,n:-1,s0:b,s1:d,q:[a-32,my_]},{ax:'y',at:c,n:1,s0:b,s1:d,q:[c+32,my_]}];let B=null;for(const f of o){let s=(f.s1-f.s0)*(pref??1);if(solid(...f.q).length||!roomAt(...f.q))s-=1e4;if(!B||s>B.s)B={...f,s}}return B};
  const fill=(m,[a,b,c,d],z0,z1)=>{if(!full)prism(S.b,m,z0,Math.min(z1,cut-.4),[[a+.6,b+.6,c-.6,b+.6,c-.6,d-.6,a+.6,d-.6]],cut)};
+ const lo=(p,q)=>[...p.map((v,i)=>Math.min(v,q[i])),...p.map((v,i)=>Math.max(v,q[i]))];
  const split=(a,b,w)=>{const n=Math.max(1,Math.round((b-a)/w));return Array.from({length:n},(_,i)=>[a+(b-a)*i/n,a+(b-a)*(i+1)/n])};
+ // glass shower cabin on the size the plans give: sliding doors, so nothing swings into the room. Its look is illustrative.
+ const cabin=([x0,y0,x1,y1],b)=>{const cx=(x0+x1)/2,cy=(y0+y1)/2,top=b+203;
+  const sides=[{ax:'y',at:x0,n:1,s0:y0,s1:y1},{ax:'y',at:x1,n:-1,s0:y0,s1:y1},{ax:'x',at:y0,n:1,s0:x0,s1:x1},{ax:'x',at:y1,n:-1,s0:x0,s1:x1}].map(f=>{const s=(f.s0+f.s1)/2,o=f.at-f.n*6;return{...f,shut:solid(...(f.ax==='x'?[s,o]:[o,s])).some(q=>q[0]<=b+100&&q[1]>=b+200)}});
+  const open=sides.filter(f=>!f.shut),shut=sides.filter(f=>f.shut);
+  // tray with a raised edge, and a drain; its top is over 3 cm, where the baked floor shadow ends
+  S.box('san',x0,y0,b,x1,y1,b+3.4,.4);for(const[a,c,d,e]of[[x0,y0,x1,y0+3.6],[x0,y1-3.6,x1,y1],[x0,y0,x0+3.6,y1],[x1-3.6,y0,x1,y1]])S.box('san',a,c,b,d,e,b+5,1,2);
+  // the shower itself hangs on a wall between rooms, not on an outside wall; in a recess, on the side away from the room door
+  const drs=P.prims.filter(q=>q[0]==='door').map(bb),dist=f=>Math.min(1e6,...drs.map(q=>Math.hypot((q[0]+q[2])/2-(f.ax==='x'?cx:f.at),(q[1]+q[3])/2-(f.ax==='x'?f.at:cy)))),w=shut.filter(f=>f.ax==='y').sort((a,c)=>dist(c)-dist(a))[0]??shut[0];
+  if(w){const s=(w.s0+w.s1)/2,q=(a,o,z)=>w.ax==='x'?[a,w.at+w.n*o,z]:[w.at+w.n*o,a,z];
+   S.cyl('chrome',...q(s,12).slice(0,2),b+3.4,b+4,5);S.cyl('black',...q(s,12).slice(0,2),b+4,b+4.2,3.4);
+   S.tube('black',[q(s-13,5,b+104),q(s+13,5,b+104)],2.1,12);for(const e of[-7,7])S.tube('black',[q(s+e,.8,b+104),q(s+e,5,b+104)],2.6,12);for(const e of[-1,1])S.tube('black',[q(s+e*13,5,b+104),q(s+e*18,5,b+104)],2.7,12);
+   if(full){S.tube('black',[q(s,5,b+105),q(s,5,b+206)],1,10);S.tube('black',[q(s,5,b+205),q(s,20,b+206),q(s,36,b+206)],1,10);S.tube('black',[q(s,.8,b+190),q(s,5,b+190)],1.2,8);S.tube('black',[q(s,36,b+206),q(s,36,b+202)],1.2,8);S.cyl('black',...q(s,36).slice(0,2),b+200.6,b+202,11.5,11.5,32);
+    S.box('black',...lo(q(s-2,3.5,b+146),q(s+2,8.5,b+151)),.6);S.tube('black',[q(s,8,b+134),q(s,10,b+152),q(s,12,b+160)],1.2,10);S.tube('black',[q(s,11,b+161),q(s,14,b+159.6)],4.6,18);S.tube('black',[q(s,8,b+134),q(s+5,9,b+112),q(s+9,10,b+84),q(s+4,9,b+70),q(s-2,7,b+84),q(s-3,5,b+102)],.7,8)}
+   // corner shelf
+   const e=shut.find(f=>f!==w&&f.ax!==w.ax);if(e){const X=w.ax==='y'?w.at:e.at,Y=w.ax==='y'?e.at:w.at,i=w.ax==='y'?w.n:e.n,j=w.ax==='y'?e.n:w.n;S.box('white',...lo([X+i*.8,Y+j*.8,b+118],[X+i*17,Y+j*17,b+119.4]),.4)}}
+  // glass: one fixed pane and one sliding door on each open side
+  const mid=(f,a,c,o,z0,z1)=>{const g=S.g('shower'),d=f.at+f.n*o,p=(s,z)=>f.ax==='x'?[s,d,z]:[d,s,z];z1=Math.min(z1,cut);const[i,j]=(f.ax==='x')===(f.n>0)?[a,c]:[c,a];if(z1>z0)g.q(p(i,z0),p(j,z0),p(j,z1),p(i,z1),f.ax==='x'?[0,-f.n,0]:[-f.n,0,0]);if(!full)S.panel('black',f,a,c,cut-1,cut-.2,o-.5,o+.5,.1)};
+  for(const f of open){const near=v=>shut.some(q=>q.ax!==f.ax&&Math.abs(q.at-v)<1),L=f.s1-f.s0,both=near(f.s0)&&near(f.s1),
+    // the fixed pane is at the wall; in a recess it is at the side with the shower
+    left=both?!!w&&w.at===f.s0:near(f.s0),A=left?f.s0:f.s1,d=left?1:-1,at=k=>A+d*k,bar=(m,k0,k1,z0,z1,o0,o1,r=.3)=>S.panel(m,f,Math.min(at(k0),at(k1)),Math.max(at(k0),at(k1)),z0,z1,o0,o1,r),pane=(k0,k1,o)=>mid(f,Math.min(at(k0),at(k1)),Math.max(at(k0),at(k1)),o,b+6,top-2.6),h=L*.5;
+   bar('black',.8,L-(both?.8:0),b+4.8,b+6.4,.4,4);bar('black',.8,L-(both?.8:0),top-3,top,.4,4);
+   bar('black',.8,2.6,b+5,top-1,.6,3.8);if(both)bar('black',L-2.6,L-.8,b+5,top-1,.6,3.8);
+   pane(2,h+2,1.4);bar('black',h+1.4,h+2.2,b+5.6,top-2.8,1,1.8,.2);
+   pane(h-2,L-(both?2:3.2),3);bar('black',h-2.2,h-1.4,b+5.6,top-2.8,2.6,3.4,.2);bar('black',L-(both?3.2:4),L-(both?2.4:3),b+5.6,top-2.8,2.4,3.6,.2);
+   // handle
+   const k=L-9,o=p=>f.ax==='x'?[at(k),f.at+f.n*p[0],b+p[1]]:[f.at+f.n*p[0],at(k),b+p[1]];S.tube('black',[[-2.4,92],[-2.4,122]].map(o),.8,8);for(const z of[95,119])S.tube('black',[[3,z],[-2.4,z]].map(o),.5,6)}
+ };
  const seen=new Set,tops=[];
  for(const p of my){const m=p[0],B=bb(p),[x0,y0,x1,y1]=B,b=base((x0+x1)/2),z0=Math.round(p[2]-b),z1=Math.round(p[3]-b),w=x1-x0,h=y1-y0,cx=(x0+x1)/2,cy=(y0+y1)/2,key=[m,z0,z1,Math.round(cx/4),Math.round(cy/4)].join();if(seen.has(key))continue;seen.add(key);
-  const fixed=['san','water','woodF','darkF','door','entry','stone','cabinet','steel'].includes(m);if(F===fixed)continue;
+  const fixed=['san','water','woodF','darkF','door','entry','stone','cabinet','steel','tile'].includes(m);if(F===fixed)continue;
   if(m==='wood'){
    if(z1===240){const f=face(B),t=2;S.box('lacq',x0,y0,b,x1,y1,b+240,.4);fill('lacq',B,b,b+240);for(const[a,c]of split(f.s0+.5,f.s1-.5,52)){S.panel('lacq',f,a+.25,c-.25,b+7,b+238,0,t,.35)}S.panel('dark',f,f.s0,f.s1,b,b+7,-1,.2,.1);split(f.s0+.5,f.s1-.5,52).forEach(([a,c],i)=>S.pull('black',f,i%2?a+4:c-4,b+90,b+130,t))}
    else if(z0===8&&z1===26){const pl=my.filter(q=>q[0]==='pillow').map(q=>bb(q)).filter(q=>q[0]>x0-10&&q[2]<x1+10&&q[1]>y0-10&&q[3]<y1+10),py=pl.length?(pl[0][1]+pl[0][3])/2:y0,hx=w>h,head=hx?(pl.length&&(pl[0][0]+pl[0][2])/2>cx?1:-1):(py>cy?1:-1);
@@ -131,6 +161,7 @@ export function detail(P,plan,what,zone,cut,H,lights,Buf,prism){
      const n=32,q=(a,r,o)=>f.ax==='x'?[c+Math.cos(a)*r,f.at+f.n*o,mz+Math.sin(a)*r]:[f.at+f.n*o,c+Math.cos(a)*r,mz+Math.sin(a)*r];S.sheet('steelD',(u,v)=>q(u*6.28319,18+v*4.5,.4+Math.sin(v*3.14)*2),n,5);S.sheet('screenD',(u,v)=>q(u*6.28319,v*18,.6+(1-v*v)*1.6),n,5)}
    else if(z0===20&&z1===150){S.loft('white',cx,cy,[[w/2-4,h/2-4,p[2]],[w/2,h/2,p[2]+5],[w/2,h/2,p[3]-5],[w/2-5,h/2-5,p[3]]],32)}
    else S.box('san',x0,y0,p[2],x1,y1,p[3],1.2,2)}
+  else if(m==='tile')cabin(B,b);
   else if(m==='woodF'){const f=face(B);S.box('oak',x0,y0,b+38,x1,y1,b+80,.6);S.panel('oak',f,f.s0+.6,f.s1-.6,b+39,b+58.4,-1,1,.3);S.panel('oak',f,f.s0+.6,f.s1-.6,b+59.2,b+79,-1,1,.3)}
   else if(m==='darkF'){S.box('screen',x0,y0,p[2]-.3,x1,y1,p[2]+.8,.3)}
   else if(m==='steel'){
