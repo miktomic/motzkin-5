@@ -1,6 +1,7 @@
 // What the street around the lot looks like, set by hand from photographs of Motzkin Street and Hayun Street.
 // Footprints come from the map; storeys, colours, balconies, walls and planting here are read by eye, so they are approximate.
 import * as T from './three.module.min.js?v=188';
+import {FLOOR,GATE,CHUTE,SWING,PITCH,GOAL,fence} from './yard.js?v=200';
 const C=.01;
 // at: the building's centre in plan cm. fl: storeys with the ground floor. Sides: N is Motzkin Street, S is Hayun Street.
 export const KNOWN=[
@@ -39,19 +40,29 @@ export function dress({Bag,groundZ,parts,inst,add,tree,mat,MAT,std,tx,canvas,rnd
  for(let i=0;i<5;i++){white.k=[1,1,1];white.box([-400,-405],[0,1],[1,0],0,95,i*32,i*32+34,-60,-14+i*17)}
  // Motzkin Street, across: rough stone with a rusty fence in front of the olive tree
  along(rough,5535,900,5500,1640,34,62);posts(5538,900,5503,1640,9,5,62,150,[.36,.16,.1]);rail(5538,900,5503,1640,4,72,80,[.32,.14,.09]);rail(5538,900,5503,1640,4,132,140,[.32,.14,.09]);net(5545,900,5510,1640,150,250,[.42,.3,.22]);posts(5545,900,5510,1640,240,6,60,260,[.36,.16,.1]);
- // Motzkin Street, this side: planters and steps next to the lot, then the fenced playground
+ // Motzkin Street, this side: planters and steps next to the lot, then the fenced playground (yard.js)
  along(rough,4440,-520,4460,-900,36,78);along(rough,4468,-1010,4480,-1180,36,78);for(let i=0;i<5;i++){rough.k=[1,1,1];rough.box([4478,-1005],[0,1],[-1,0],0,100,i*32,i*32+34,-360,-285+i*16)}
- along(rough,4485,-1200,4560,-2680,34,36);
- {const g=[.07,.22,.17],F=[[4485,-1200,4560,-2680],[4560,-2680,3330,-2740],[4485,-1200,3330,-1160],[3330,-1160,3330,-2740]];F.forEach(([a,b,c,d],i)=>{const h=i?0:36;posts(a,b,c,d,14,2.4,h+8,h+118,g);rail(a,b,c,d,4,h+114,h+120,g);rail(a,b,c,d,4,h+10,h+15,g)})
-  const z=groundZ(3900)+14;const Q=(p,q,k,n=[0,0,1])=>{plain.k=k;plain.q(...p.map(([x,y,h])=>[x,y,z+h]),n);void q};
-  Q([[3340,-2730,0],[4545,-2670,0],[4475,-1210,0],[3340,-1170,0]],0,[.32,.47,.22]);
+ const g0=[fence(GATE.y1),GATE.y1],g1=[fence(GATE.y0),GATE.y0];along(rough,4485,-1200,...g0,34,36);along(rough,...g1,4560,-2680,34,36);
+ {const g=[.07,.22,.17],F=[[4485,-1200,...g0],[...g1,4560,-2680],[4560,-2680,3330,-2740],[4485,-1200,3330,-1160],[3330,-1160,3330,-2740],[...g1,4392,GATE.y0-1]];F.forEach(([a,b,c,d],i)=>{const h=i<2||i>4?36:0;posts(a,b,c,d,14,2.4,h+8,h+118,g);rail(a,b,c,d,4,h+114,h+120,g);rail(a,b,c,d,4,h+10,h+15,g)})
+  const z=FLOOR;const Q=(p,q,k,n=[0,0,1])=>{plain.k=k;plain.q(...p.map(([x,y,h])=>[x,y,z+h]),n);void q};
+  const sx=GATE.steps[2],e=y=>4475+70*(-1210-y)/1460,G=[.32,.47,.22];Q([[3340,-2730,0],[sx,-2676,0],[sx,-1208,0],[3340,-1170,0]],0,G);Q([[sx,GATE.y1,0],[e(GATE.y1),GATE.y1,0],[4475,-1210,0],[sx,-1208,0]],0,G);Q([[sx,-2676,0],[4545,-2670,0],[e(GATE.y0),GATE.y0,0],[sx,GATE.y0,0]],0,G);
+  // three steps up through the gate
+  plain.k=[.7,.65,.54];GATE.steps.forEach((x,i)=>plain.box([0,0],[1,0],[0,1],i===2?x-6:GATE.steps[i+1],x,GATE.y0,GATE.y1,-330,i===2?z+1:-300+14.4*(i+1)));for(const[y0,y1]of[[GATE.y0-14,GATE.y0],[GATE.y1,GATE.y1+14]])plain.box([0,0],[1,0],[0,1],sx-10,fence(y0)-16,y0,y1,-330,z+2);
+  // football: painted lines and a small goal
+  plain.k=[.86,.88,.82];{const[a,b,c,d]=PITCH,L=(x0,y0,x1,y1)=>plain.q([x0,y0,z+2],[x1,y0,z+2],[x1,y1,z+2],[x0,y1,z+2],[0,0,1]);L(a,b,a+5,d);L(c-5,b,c,d);L(a+5,b,c-5,b+5);L(a+5,d-5,c-5,d)}
+  {const{x,y0,y1,h,deep:q}=GOAL,N=(a,b,c,d,n)=>mesh.q(a,b,c,d,n,[0,0,Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/22,Math.hypot(d[0]-a[0],d[1]-a[1],d[2]-a[2])/22]);mesh.k=[.95,.95,.93];N([x-q,y0,z],[x-q,y1,z],[x-q*.45,y1,z+h],[x-q*.45,y0,z+h],[1,0,0]);N([x-q*.45,y0,z+h],[x-q*.45,y1,z+h],[x,y1,z+h],[x,y0,z+h],[0,0,1]);for(const y of[y0,y1])N([x-q,y,z],[x,y,z],[x,y,z+h],[x-q*.45,y,z+h],[0,1,0])
+  // swings: two pairs of legs, a beam; the seats are in kids.js
+  const w=SWING,m=parts(S=>{const t=(...p)=>S.tube('steel',p.map(([a,b,c])=>[a,b,z+c]),3,8),leg=(a,b,c)=>S.tube('blueP',[[a[0],a[1],z],[b[0],b[1],z+c]],4,10);for(const v of[w.y0,w.y1]){leg([w.x-108,v],[w.x,v],w.h);leg([w.x+108,v],[w.x,v],w.h);leg([w.x-58,v],[w.x+58,v],106);S.box('blueP',w.x-58,v-2.5,z+103,w.x+58,v+2.5,z+108)}S.tube('yellow',[[w.x,w.y0-8,z+w.h],[w.x,w.y1+8,z+w.h]],5,12);
+   t([x,y0,0],[x,y0,h]);t([x,y1,0],[x,y1,h]);t([x,y0,h],[x,y1,h]);t([x-q,y0,2],[x-q,y1,2]);for(const y of[y0,y1]){t([x,y,2],[x-q,y,2]);t([x-q,y,2],[x-q*.45,y,h]);t([x-q*.45,y,h],[x,y,h])}t([x-q*.45,y0,h],[x-q*.45,y1,h])});inst(m,[{x:0,y:0,z:0}])}
   // shade sails
   const teal=[.12,.42,.46],sand=[.86,.55,.24];Q([[3480,-2640,330],[4080,-2660,300],[4120,-2130,345],[3500,-2080,300]],0,teal);Q([[3520,-2120,310],[4130,-2160,335],[4090,-1720,300],[3560,-1700,340]],0,sand);
   plain.k=[.3,.33,.34];for(const[x,y]of[[3480,-2640],[4080,-2660],[4125,-2130],[3505,-2090],[4090,-1710],[3560,-1690]])plain.box([x,y],[1,0],[0,1],-5,5,-5,5,z,z+345);
   // climbing tower with slides
-  const O=[.93,.45,.08],Y=[.95,.72,.12],B=[.06,.2,.68];plain.k=Y;for(const[x,y]of[[-90,-90],[90,-90],[-90,90],[90,90]])plain.box([3920,-1480],[1,0],[0,1],x-6,x+6,y-6,y+6,z,z+470);plain.k=O;for(const h of[150,300])plain.box([3920,-1480],[1,0],[0,1],-92,92,-92,92,z+h,z+h+10,true);for(const[a,b,c,d]of[[-92,-86,-80,80],[86,92,-80,80]])for(let h=20;h<450;h+=42)plain.box([3920,-1480],[1,0],[0,1],a,b,c,d,z+h,z+h+26);for(let h=310;h<440;h+=42)plain.box([3920,-1480],[1,0],[0,1],-80,80,86,92,z+h,z+h+26);
+  const O=[.93,.45,.08],Y=[.95,.72,.12],B=[.06,.2,.68];plain.k=Y;for(const[x,y]of[[-90,-90],[90,-90],[-90,90],[90,90]])plain.box([3920,-1480],[1,0],[0,1],x-6,x+6,y-6,y+6,z,z+470);plain.k=O;for(const h of[150,300])plain.box([3920,-1480],[1,0],[0,1],-92,92,-92,92,z+h,z+h+10,true);for(const[a,b,c,d]of[[-92,-86,-80,80],[86,92,-80,80]])for(let h=20;h<450;h+=42)if(h<146||h>290)plain.box([3920,-1480],[1,0],[0,1],a,b,c,d,z+h,z+h+26);for(let h=310;h<440;h+=42)plain.box([3920,-1480],[1,0],[0,1],-80,80,86,92,z+h,z+h+26);
   const pts=[];for(let i=0;i<=46;i++){const u=i/46,a=u*Math.PI*4.2-1.2;pts.push(new T.Vector3((3920+Math.cos(a)*105)*C,(z+320-u*285)*C,-(-1700+Math.sin(a)*105)*C))}add(new T.TubeGeometry(new T.CatmullRomCurve3(pts),70,.36,9),std('#1747a8',.32));
-  add(new T.TubeGeometry(new T.CatmullRomCurve3([[4010,-1480,160],[4120,-1480,110],[4230,-1475,45],[4300,-1470,22]].map(([x,y,h])=>new T.Vector3(x*C,(z+h)*C,-y*C))),16,.24,8),std('#c42a26',.35))}
+  // an open chute, so whoever comes down it can be seen
+  plain.k=[.72,.1,.09];{const c=new T.CatmullRomCurve3(CHUTE.map(([x,h])=>new T.Vector3(x,0,h))),P=c.getPoints(22),R=[[-31,20],[-27,21],[-23,3],[-14,0],[14,0],[23,3],[27,21],[31,20]],V=(p,[a,h])=>[p.x,-1480+a,z+p.z+h];for(let i=0;i<22;i++)for(let k=0;k<7;k++){const n=[R[k][1]-R[k+1][1],R[k+1][0]-R[k][0]],l=Math.hypot(...n);plain.q(V(P[i],R[k]),V(P[i+1],R[k]),V(P[i+1],R[k+1]),V(P[i],R[k+1]),[.35*n[1]/l,n[0]/l,.93*n[1]/l])}
+   plain.k=[.3,.33,.34];for(const[x,h]of[[4125,100],[4270,24]])for(const y of[-1507,-1453])plain.box([x,y],[1,0],[0,1],-3,3,-3,3,z,z+h)}}
  // sloped low wall and gate beside the white building across
  along(white,5560,1700,5545,1860,30,55,{cap:[.8,.78,.73]});
  for(const[b,m]of[[white,stone(false)],[rough,stone(true)]])add(b.geo(),m);

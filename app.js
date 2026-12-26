@@ -1,10 +1,10 @@
 import * as T from './three.module.min.js?v=188';
-import {DICT} from './i18n.js?v=194';
-import {surround,cutU} from './surround.js?v=190';
-import {nav} from './nav.js?v=193';
+import {DICT} from './i18n.js?v=200';
+import {surround,cutU} from './surround.js?v=200';
+import {nav} from './nav.js?v=200';
 import {OUT as OL,outside,loadOut,dusk} from './outside.js?v=194';
-import {finishes,planting} from './look.js?v=193';
-import {PLACES,BYLEVEL,lobbyMats,build,doors,porch,porchThings,signs as plates,ground,areas as lobbyAreas} from './lobby.js?v=191';
+import {finishes,planting} from './look.js?v=200';
+import {PLACES,BYLEVEL,lobbyMats,build,doors,porch,porchThings,signs as plates,ground,areas as lobbyAreas} from './lobby.js?v=200';
 import {isShower,surfaces,paintTextures,detail,handled,loadGI,useGI,GI,patch,Shapes} from './interior.js?v=194';
 const LANGS={en:'English',he:'עברית',ru:'Русский'};
 let lang=null;try{lang=localStorage.getItem('lang')}catch{}
@@ -240,7 +240,7 @@ const inP=(x,y,P)=>pip(x,y,P[0])&&!P.slice(1).some(h=>pip(x,y,h));
 const rise=()=>st.place?ground(st.place,walk.x,walk.y):aptLv()==='G'&&walk.x>2531?35:0;
 // the outlines a person can walk in
 const floorOf=()=>st.place?lobbyAreas(st.place,st.furn,st.doors):M.plans[lvl[aptLv()].plan][st.furn?'walk':'walk0'][apt().z];
-const free=(x,y)=>floorOf().some(P=>inP(x,y,P));
+const free=(x,y)=>floorOf().some(P=>inP(x,y,P))&&!(playing?.group.visible&&playing.hit(x,y,walk.x,walk.y));
 function ray(x,y,a){let d=0;while(d<600&&free(x+Math.cos(a)*d,y+Math.sin(a)*d))d+=12;return d}
 const spots=new Map;
 function goRoom(r){if(r.spot){const[x,y,a,t=-.05]=r.spot;Object.assign(walk,{x,y,yaw:a,face:a,pitch:t,to:null,room:r});halt();walk.lift=rise();here(r);crossed(0);return kick()}
@@ -327,7 +327,7 @@ function ui(){const X=$('#ctx'),E=$('#extra'),all=()=>[...X.querySelectorAll('bu
   if(!/^[BR]/.test(st.floor))E.append(onFloor(st.floor,n=>{st.sel=true;st.auto=false;open('apt',{n,lv:st.floor})}));
   const k=[];if(BYLEVEL[st.floor])k.push(entranceB(BYLEVEL[st.floor]));if(/^B/.test(st.floor))k.push(garageB(say('Parking spots and driving in'),'-'+st.floor[1]));if(!/^[BR]/.test(st.floor))k.push(furnB(),cutB());if(k.length)E.append(wrap(...k))}
  else if(m==='apt'){X.append(row(chooser(),btn(say('Room sizes'),sizes)));const r=wrap(furnB(),cutB(),pointsB());if(a.lv.length>1)for(const i of a.lv)r.append(btn(say('Floor {0}',i),()=>go({lv:i},()=>{st.lv=i;rebuild();frame()}),{on:i===aptLv()}));const f=row(facts(),N.shareB());f.classList.add('ends');E.append(f,r)}
- else{const s=scroll();if(a.lv?.length>1&&!st.place)for(const i of a.lv)if(i!==aptLv())s.append(btn(say(i==='10'?'Stairs up':'Stairs down'),()=>go({lv:i},()=>{st.lv=i;rebuild();goRoom(aptRooms()[0])}),{p:1}));const cnt={};aptRooms().forEach((r,i)=>{const n=say(rname(r));cnt[n]=(cnt[n]||0)+1;const b=btn(n+(cnt[n]>1?' '+cnt[n]:''),()=>goRoom(r),{on:r===walk.room});b.dataset.room=i;s.append(b)});X.append(s);requestAnimationFrame(()=>centre(s));
+ else{const s=scroll();if(a.lv?.length>1&&!st.place)for(const i of a.lv)if(i!==aptLv())s.append(btn(say(i==='10'?'Stairs up':'Stairs down'),()=>go({lv:i},()=>{st.lv=i;rebuild();goRoom(aptRooms()[0])}),{p:1}));const cnt={};aptRooms().forEach((r,i)=>{if(r.quiet)return;const n=say(rname(r));cnt[n]=(cnt[n]||0)+1;const b=btn(n+(cnt[n]>1?' '+cnt[n]:''),()=>goRoom(r),{on:r===walk.room});b.dataset.room=i;s.append(b)});X.append(s);requestAnimationFrame(()=>centre(s));
   E.append(row(chooser(),N.shareB()),wrap(furnB(),...(st.place?[doorsB(),mailB()]:[N.viewB()])));if(st.place)E.append(el('p',{className:'credit',textContent:say('The plans show the rooms, cupboards, bins and bicycles. The mailboxes, their position and the equipment are illustrative.')}))}
  const extra=E.childNodes.length>0;E.hidden=!more||!extra;$('#more').hidden=!extra;$('#more').setAttribute('aria-expanded',String(more));$('#dock').classList.toggle('more',more&&extra);
  if(had){const c=all().filter(e=>e.offsetParent),k=c.find(e=>e.tagName===had[0]&&(e.getAttribute('aria-label')||(e.tagName==='SELECT'?'':e.textContent))===had[1])||(X.dataset.m===m?c[Math.min(had[2],c.length-1)]:$('#tabs [aria-pressed=true]'));k?.focus({preventScroll:true})}X.dataset.m=m;
@@ -420,6 +420,12 @@ function measure(gap){if(pace.off||fly&&!fly.go||st.play||jobs.length||++pace.ru
  // two rounds of fewer pixels did not help: something else sets the pace (a phone saving power), so keep them all
  if(pace.was){if(mean<=pace.was*.93)pace.tries=0;else if(++pace.tries>1){pace.k=1;pace.off=true;return}}else pace.was=mean;
  if(motionRes()>Math.min(1,fullRes())+.01)pace.k=motionRes()*.75/fullRes()}
+// ---------- children in the playground on Motzkin Street (kids.js), for whoever walks that way. Asked for only when someone stands at
+// that entrance, and moving only while they are in view. For people who ask for less motion they hold still.
+let playing=null,kidsAsked=false;const yardAt=new T.Sphere(new T.Vector3(39.5,-1.8,19.5),9),fr=new T.Frustum,fm=new T.Matrix4;
+function kidsPlay(dt){const on=st.mode==='walk'&&st.place==='M'&&st.far&&!st.tour;if(playing)playing.group.visible=on;if(!on)return false;
+ if(!kidsAsked){kidsAsked=true;setTimeout(async()=>{try{const{kids}=await import('./kids.js?v=200'),k=kids(m=>outside(m));k.clock=calm?52:14;k.tick(0,walk);await R.compileAsync(k.group,cam,S);S.add(k.group);playing=k;kick()}catch(e){console.warn(e)}},1200)}
+ if(!playing||calm)return false;fm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);if(!fr.setFromProjectionMatrix(fm).intersectsSphere(yardAt)||cam.position.distanceTo(yardAt.center)>60)return false;playing.tick(dt,walk);return true}
 // ---------- the first visit: a short flight over the neighbourhood that ends at our building, then a sweep over its apartments
 let fly=null,painted=()=>{};
 function intro(){if(location.search||!fresh())return;try{if(localStorage.getItem('flown'))return}catch{}
@@ -446,6 +452,7 @@ function loop(t){requestAnimationFrame(loop);const gap=t-last,dt=Math.min(.1,gap
  else if(st.mode==='walk'){const was=walk.go;if(N.eyeOff(dt))dirty=true;if(step(dt)||was!==walk.go)dirty=true;const d=walk.gz-walk.z;if(Math.abs(d)>.002){walk.z+=d*(1-Math.exp(-dt*7));if(Math.abs(walk.gz-walk.z)<=.002)walk.z=walk.gz;const o=walk.z>=1;if(o!==walk.out){walk.out=o;walk.face=walk.yaw;rebuild()}lens();dirty=true}if(st.place)crossed(18)}
  else if(fly)flight(gap/1000);
  else{const k=1-Math.exp(-dt*6),e=Math.abs(goal.yaw-orb.yaw)+Math.abs(goal.pitch-orb.pitch)+Math.abs(goal.dist-orb.dist)*.1+goal.t.distanceTo(orb.t)*.1;if(e>.001){orb.yaw+=(goal.yaw-orb.yaw)*k;orb.pitch+=(goal.pitch-orb.pitch)*k;orb.dist+=(goal.dist-orb.dist)*k;orb.t.lerp(goal.t,k);dirty=true}}
+ if(kidsPlay(dt))dirty=true;
  if(!dirty){pace.run=0;pace.win=[];if(t-pace.at>500&&!ptr.size)setRes(fullRes());if(!dirty)return}
  else if(t-pace.at<Math.max(120,gap*2)){measure(gap);setRes(motionRes())}
  dirty=false;pace.at=t;cutU.value.set(st.mode==='floors'?20:orb.t.x,orb.t.y,st.mode==='floors'?-4:orb.t.z,st.mode==='floors'?2:1);if(st.mode==='walk'){if(walk.out)cutU.value.set(walk.x*C,lvl[aptLv()].ffl*C,-walk.y*C,2);else cutU.value.w=0}place();reflect();R.render(S,cam);putLabels();N.moveMap();settle()}
@@ -462,4 +469,4 @@ $('#lang').append(...Object.entries(LANGS).map(([value,textContent])=>el('option
 $('#lang').onchange=e=>{setLang(e.target.value);light();labels();ui();N.drawMap();size();if(st.mode==='apt'||st.mode==='floors')refit()};
 {const v=N.openLink();if(PLACES[v]){st.place=v;setMode('walk')}else if(v)setMode(v==='apt'?v:'walk');else rebuild();if(v==='out')N.viewOn(false);N.opened()}size();if(st.mode!=='walk')frame(true);intro();warmed();requestAnimationFrame(loop);
 setTimeout(()=>paintTextures(()=>{forgetEnvs();kick();painted()}),300);
-if(location.hostname==='localhost')window.__m={fly:()=>fly,pace,bake:()=>bake,envs,move,cubeT,GI,zoom,MAT,st,walk,orb,goal,setMode:m=>setMode(m),rebuild,frame,goRoom,aptRooms,kick,R,APT,free,S,cam,T,site,M,lvl,world,hi,light,play,around,labels,sun,N};
+if(location.hostname==='localhost')window.__m={fly:()=>fly,pace,bake:()=>bake,envs,move,cubeT,GI,zoom,MAT,st,walk,orb,goal,setMode:m=>setMode(m),rebuild,frame,goRoom,aptRooms,kick,R,APT,free,S,cam,T,site,M,lvl,world,hi,light,play,playing:()=>playing,around,labels,sun,N};
