@@ -10,7 +10,7 @@ const rr=(a,b)=>a+Math.random()*(b-a),pick=l=>l[Math.random()*l.length|0],clamp=
 // where(): eye and look (three.js vectors), open (0 a closed room, 1 outdoors), high (metres above the street), hour, sun (its
 // height in radians), warm (crickets sing). trees: [x,z] in metres
 export function city({button,where,trees}){
- let ctx=null,on=false,want=true,bus,muffle,street,night,calls,noise,put,timer=0,off=0,loading=null,due={};
+ let ctx=null,on=false,want=true,bus,muffle,street,night,calls,noise,put,timer=0,off=0,loading=null,due={},asked=false,later=null;
  try{want=localStorage.getItem('sound')!=='off'}catch{}
  const keep=v=>{want=v;try{v?localStorage.removeItem('sound'):localStorage.setItem('sound','off')}catch{}};
  const show=()=>button.setAttribute('aria-pressed',String(on));
@@ -50,13 +50,17 @@ export function city({button,where,trees}){
   const far=(k,every,v)=>{if(!turn(k,every))return;const a=rr(0,6.283),d=rr(30,60);call(k,eye.x+Math.cos(a)*d,3,eye.z+Math.sin(a)*d,v,12)};
   if(day>.5){far('crow',38,.7);far('dove',19,.6)};if(!late)far('horn',42,.75);far('dog',55,.75)}
  // loud: the button was pressed, so an iPhone plays even with its silent switch on; otherwise the switch and other music win
- async function start(loud){try{if(!ctx)setup();if(navigator.audioSession)navigator.audioSession.type=loud?'playback':'ambient';clearTimeout(off);await ctx.resume()}catch(e){return console.warn(e)}
-  if(!want||document.hidden||on)return;on=true;show();due={};load();bus.gain.cancelScheduledValues(0);clearInterval(timer);timer=setInterval(tick,200);tick()}
+ async function start(loud){asked=loud;try{if(!ctx)setup();if(navigator.audioSession)navigator.audioSession.type=loud?'playback':'ambient';clearTimeout(off);await ctx.resume()}catch(e){asked=false;return console.warn(e)}
+  if(on)return;asked=false;
+  // turned off, or out of sight, while the browser was still getting ready
+  if(!want||document.hidden){if(want)later=()=>start(loud);return void ctx.suspend()}
+  on=true;show();due={};load();bus.gain.cancelScheduledValues(0);clearInterval(timer);timer=setInterval(tick,200);tick()}
  function stop(){on=false;show();clearInterval(timer);bus.gain.cancelScheduledValues(0);glide(bus.gain,0,.06);off=setTimeout(()=>{if(!on)ctx.suspend()},400)}
- button.onclick=()=>{if(on){keep(false);stop()}else{keep(true);start(true)}};
+ // asked: the button was pressed and sound is about to start, so another press takes that back
+ button.onclick=()=>{if(on||asked){asked=false;keep(false);stop()}else{keep(true);start(true)}};
  const touch=e=>{if(want&&!button.contains(e.target)&&(!on||ctx.state!=='running'))on?ctx.resume().catch(()=>{}):start(false)};
  // Safari and Chrome disagree on which of these counts as a touch
  for(const k of['pointerup','touchend','click','keydown'])addEventListener(k,touch,true);
  // quiet while the page is out of sight
- document.addEventListener('visibilitychange',()=>{if(!on)return;if(document.hidden)ctx.suspend();else ctx.resume().catch(()=>{})});
+ document.addEventListener('visibilitychange',()=>{if(!on){if(!document.hidden&&later){const go=later;later=null;if(want)go()}return}if(document.hidden)ctx.suspend();else ctx.resume().catch(()=>{})});
  button.hidden=false;show();return{get ctx(){return ctx},get on(){return on},get bus(){return bus},get street(){return street},get muffle(){return muffle},get ready(){return!!calls}}}
