@@ -97,7 +97,7 @@ export function detail(P,plan,what,zone,cut,H,lights,Buf,prism){
    // corner shelf
    const e=shut.find(f=>f!==w&&f.ax!==w.ax);if(e){const X=w.ax==='y'?w.at:e.at,Y=w.ax==='y'?e.at:w.at,i=w.ax==='y'?w.n:e.n,j=w.ax==='y'?e.n:w.n;S.box('white',...lo([X+i*.8,Y+j*.8,b+118],[X+i*17,Y+j*17,b+119.4]),.4)}}
   // glass: one fixed pane and one sliding door on each open side
-  const mid=(f,a,c,o,z0,z1)=>{const g=S.g('shower'),d=f.at+f.n*o,p=(s,z)=>f.ax==='x'?[s,d,z]:[d,s,z];z1=Math.min(z1,cut);if(z1>z0)g.q(p(a,z0),p(c,z0),p(c,z1),p(a,z1),f.ax==='x'?[0,-f.n,0]:[-f.n,0,0]);if(!full)S.panel('black',f,a,c,cut-1,cut-.2,o-.5,o+.5,.1)};
+  const mid=(f,a,c,o,z0,z1)=>{const g=S.g('shower'),d=f.at+f.n*o,p=(s,z)=>f.ax==='x'?[s,d,z]:[d,s,z];z1=Math.min(z1,cut);const[i,j]=(f.ax==='x')===(f.n>0)?[a,c]:[c,a];if(z1>z0)g.q(p(i,z0),p(j,z0),p(j,z1),p(i,z1),f.ax==='x'?[0,-f.n,0]:[-f.n,0,0]);if(!full)S.panel('black',f,a,c,cut-1,cut-.2,o-.5,o+.5,.1)};
   for(const f of open){const near=v=>shut.some(q=>q.ax!==f.ax&&Math.abs(q.at-v)<1),L=f.s1-f.s0,both=near(f.s0)&&near(f.s1),
     // the fixed pane is at the wall; in a recess it is at the side with the shower
     left=both?!!w&&w.at===f.s0:near(f.s0),A=left?f.s0:f.s1,d=left?1:-1,at=k=>A+d*k,bar=(m,k0,k1,z0,z1,o0,o1,r=.3)=>S.panel(m,f,Math.min(at(k0),at(k1)),Math.max(at(k0),at(k1)),z0,z1,o0,o1,r),pane=(k0,k1,o)=>mid(f,Math.min(at(k0),at(k1)),Math.max(at(k0),at(k1)),o,b+6,top-2.6),h=L*.5;
