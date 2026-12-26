@@ -17,7 +17,8 @@ const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);for(
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let M,SUR;
 document.documentElement.lang=lang;document.documentElement.dir=lang==='he'?'rtl':'ltr';document.title=say('Motzkin 5 building model');$('#load p').textContent=say('Loading the building…');
-try{[M,SUR]=await Promise.all(['model.json','surround.json'].map(async f=>(await fetch(f)).json()))}catch(e){$('#load').innerHTML=`<p>${say('The model data did not load. Reload the page to try again.')}</p>`;throw e}
+// index.html asks for the model data right away, before this file has arrived
+try{[M,SUR]=await window.modelData}catch(e){$('#load').innerHTML=`<p>${say('The model data did not load. Reload the page to try again.')}</p>`;throw e}
 const canvas=$('#c');let R;
 try{R=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})}catch(e){$('#load').innerHTML=`<p>${say('This browser cannot show 3D graphics. Try the current Safari or Chrome.')}</p>`;throw e}
 R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.shadowMap.autoUpdate=false;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.25;R.localClippingEnabled=true;
