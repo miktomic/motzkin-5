@@ -1,6 +1,6 @@
 // Ways to get around the model: links to an apartment, the small map, the view by floor and the arrival tour.
 // Plan units are cm; x runs toward Motzkin Street, y toward the west.
-import * as T from './three.module.min.js';
+import * as T from './three.module.min.js?v=188';
 const C=.01,$=s=>document.querySelector(s);
 export const pip=(x,y,r)=>{let c=false;for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)if(r[i+1]>y!==r[j+1]>y&&x<(r[j]-r[i])*(y-r[i+1])/(r[j+1]-r[i+1])+r[i])c=!c;return c};
 const box=g=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let i=0;i<g.length;i+=2){a=Math.min(a,g[i]);c=Math.max(c,g[i]);b=Math.min(b,g[i+1]);d=Math.max(d,g[i+1])}return[a,b,c,d]};
@@ -80,7 +80,7 @@ export function nav(A){const{st,M,lvl,APT,walk,say,el,btn,calm}=A;
  function viewOn(here=true){const L=spotsNow(),o=here&&L.find(o=>o.r===walk.room)||L[0];if(!o)return;st.view=true;cmp=o;walk.z=walk.gz=0;walk.out=false;stand(o);A.rebuild();A.size()}
  function viewOff(){st.view=false;rise=0;A.rebuild();A.size()}
  const floorsHere=()=>{const z=APT[st.n].z,o=[];for(const l of M.levels)if(l.apts[z])o.push([l.id,l.apts[z]]);return o};
- function toFloor(id,n){const was=cmp,same=APT[n].z===APT[st.n].z,off=same?turn(walk.yaw-was.yaw):0,y0=A.eye(),pitch=same?walk.pitch:-.06;A.go({n,lv:id},()=>{st.n=n;st.lv=id;const L=spotsNow();cmp=same?[...L].sort((a,b)=>score(a)-score(b))[0]:L.find(o=>o.r.out===was.r.out)||L[0];function score(o){return Math.hypot(o.x-was.x,o.y-was.y)+(Math.abs(turn(o.yaw-was.yaw))>.5?5e3:0)+(o.r.out===was.r.out?0:300)}stand(cmp,off,pitch);A.rebuild();rise=calm||!same||!was.r.out||!cmp.r.out?0:y0-A.eye();A.kick()})}
+ function toFloor(id,n){const was=cmp,same=APT[n].z===APT[st.n].z,off=same?turn(walk.yaw-was.yaw):0,y0=A.eye(),pitch=same?walk.pitch:-.06;A.go({n,lv:id},()=>{st.n=n;st.auto=false;st.lv=id;const L=spotsNow();cmp=same?[...L].sort((a,b)=>score(a)-score(b))[0]:L.find(o=>o.r.out===was.r.out)||L[0];function score(o){return Math.hypot(o.x-was.x,o.y-was.y)+(Math.abs(turn(o.yaw-was.yaw))>.5?5e3:0)+(o.r.out===was.r.out?0:300)}stand(cmp,off,pitch);A.rebuild();rise=calm||!same||!was.r.out||!cmp.r.out?0:y0-A.eye();A.kick()})}
  function viewUI(X){const s=el('div',{className:'scroll'});for(const[id,n]of floorsHere())s.append(btn(id==='G'?say('Ground'):id,()=>toFloor(id,n),{on:id===A.level(),l:say('View from {0}',id==='G'?say('ground floor'):say('floor {0}',id))}));
   const z=APT[st.n].z,street=z==='N'?-300:-16,h=Math.round((A.eye()-street*C));
   X.append(s,A.onFloor(A.level(),n=>{if(n!==st.n)toFloor(A.level(),n)},st.n),el('p',{className:'facts',textContent:say(z==='N'?'Eye level is about {0} m above Motzkin Street.':'Eye level is about {0} m above Hayun Street.',h)+' '+say('This shows how open the view is, not what it will look like: the fronts of neighbouring buildings and some of their heights are estimates. Light blue towers are approved but not built.')}),el('div',{className:'row'},btn(say('Back to the rooms'),viewOff,{p:1}),shareB()));

@@ -1,11 +1,11 @@
-import * as T from './three.module.min.js';
-import {DICT} from './i18n.js';
-import {surround,cutU} from './surround.js';
-import {nav} from './nav.js';
-import {OUT as OL,outside,loadOut,dusk} from './outside.js';
-import {finishes,planting} from './look.js';
-import {PLACES,BYLEVEL,lobbyMats,build,doors,porch,porchThings,signs as plates,ground,areas as lobbyAreas} from './lobby.js';
-import {surfaces,paintTextures,detail,handled,loadGI,useGI,GI,patch,Shapes} from './interior.js';
+import * as T from './three.module.min.js?v=188';
+import {DICT} from './i18n.js?v=188';
+import {surround,cutU} from './surround.js?v=188';
+import {nav} from './nav.js?v=188';
+import {OUT as OL,outside,loadOut,dusk} from './outside.js?v=188';
+import {finishes,planting} from './look.js?v=188';
+import {PLACES,BYLEVEL,lobbyMats,build,doors,porch,porchThings,signs as plates,ground,areas as lobbyAreas} from './lobby.js?v=188';
+import {surfaces,paintTextures,detail,handled,loadGI,useGI,GI,patch,Shapes} from './interior.js?v=188';
 const LANGS={en:'English',he:'עברית',ru:'Русский'};
 let lang=null;try{lang=localStorage.getItem('lang')}catch{}
 if(!LANGS[lang])lang={he:'he',iw:'he',ru:'ru'}[(navigator.language||'').slice(0,2)]||'en';
@@ -20,7 +20,7 @@ document.documentElement.lang=lang;document.documentElement.dir=lang==='he'?'rtl
 try{[M,SUR]=await Promise.all(['model.json','surround.json'].map(async f=>(await fetch(f)).json()))}catch(e){$('#load').innerHTML=`<p>${say('The model data did not load. Reload the page to try again.')}</p>`;throw e}
 const canvas=$('#c');let R;
 try{R=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})}catch(e){$('#load').innerHTML=`<p>${say('This browser cannot show 3D graphics. Try the current Safari or Chrome.')}</p>`;throw e}
-R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.25;R.localClippingEnabled=true;
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.shadowMap.autoUpdate=false;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.25;R.localClippingEnabled=true;
 const S=new T.Scene(),cam=new T.PerspectiveCamera(42,1,.05,900);
 const sky=new T.Color('#cfdfe8');S.background=sky;S.fog=new T.Fog(sky,120,420);
 const hemi=new T.HemisphereLight('#eaf3ff','#b9ab98',1.75),sun=new T.DirectionalLight('#fff1dc',2.7),lamp=new T.PointLight('#fff3e2',0,14,1.2);
@@ -214,7 +214,7 @@ const man=new T.Group;S.add(man);{const c=document.createElement('canvas');c.wid
 const OUT=1.15;
 // what the windows and glass railings reflect: the street around the building, taken from its middle
 let mirrorKey='',mirrorT=0,mirror=null;
-function reflect(){const on=st.mode==='building'||st.far;if(!on){MAT.glass.envMap=MAT.rail.envMap=null;return}MAT.glass.envMap=MAT.rail.envMap=mirror?.texture??null;const k=[st.hour,st.season].join();if(k===mirrorKey||st.play||st.tour||jobs.length)return;clearTimeout(mirrorT);mirrorT=setTimeout(()=>{if(st.mode!=='building'||st.play)return;mirrorKey=k;const w=[world,hi,pots,path].map(o=>[o,o.visible]);for(const[o]of w)o.visible=false;cube.position.set(20,14,-4);const c=cutU.value.w;cutU.value.w=0;R.toneMapping=T.NoToneMapping;cube.update(R,S);R.toneMapping=T.ACESFilmicToneMapping;cutU.value.w=c;for(const[o,v]of w)o.visible=v;mirror?.dispose();mirror=pm.fromCubemap(cubeT.texture);kick()},350)}
+function reflect(){const on=st.mode==='building'||st.far;if(!on){MAT.glass.envMap=MAT.rail.envMap=null;return}MAT.glass.envMap=MAT.rail.envMap=mirror?.texture??null;const k=[st.hour,st.season].join();if(k===mirrorKey||st.play||st.tour||jobs.length)return;clearTimeout(mirrorT);mirrorT=setTimeout(()=>{if(st.mode!=='building'||st.play)return;mirrorKey=k;const w=[world,hi,pots,path].map(o=>[o,o.visible]);for(const[o]of w)o.visible=false;cube.position.set(20,14,-4);const c=cutU.value.w;cutU.value.w=0;R.toneMapping=T.NoToneMapping;const sh=R.shadowMap.needsUpdate;R.shadowMap.needsUpdate=false;cube.update(R,S);R.shadowMap.needsUpdate=sh;R.toneMapping=T.ACESFilmicToneMapping;cutU.value.w=c;for(const[o,v]of w)o.visible=v;mirror?.dispose();mirror=pm.fromCubemap(cubeT.texture);kick()},350)}
 // The light of a room is six small pictures of it plus a filter. In mid-walk that is spread over seven frames, so a
 // doorway costs no pause; the last few rooms are kept.
 const envs=new Map;let bake=null;
@@ -263,7 +263,7 @@ function putLabels(){const W=innerWidth,H=innerHeight,done=['#head','#sunb','#ev
 const shift=()=>0;
 // ---------- interface
 const btn=(t,f,o={})=>el('button',{className:'btn'+(o.p?' p':''),textContent:t,onclick:f,...(o.on!==undefined?{'aria-pressed':String(o.on)}:{}),...(o.l?{'aria-label':o.l}:{})});
-function chooser(){const s=el('select',{className:'btn','aria-label':say('Choose an apartment')});if(!st.n)s.append(el('option',{value:'',textContent:say('Choose an apartment'),selected:true,disabled:true}));for(const a of APT)if(a)s.append(el('option',{value:a.n,textContent:say('Apartment {0}: {1}',a.n,`${a.lv.length>1?say('floors 9–10'):lname(a.lv[0])}, ${say(a.z==='N'?'Motzkin':a.z==='S'?'Hayun':'middle')}`),selected:a.n===st.n&&!st.place}));s.append(el('optgroup',{label:say('Street entrances')},...Object.values(PLACES).map(p=>el('option',{value:p.id,textContent:say(p.name),selected:st.place===p.id}))));let hand=false;s.onpointerdown=()=>{hand=true};s.onkeydown=()=>{hand=false};s.onchange=()=>{if(PLACES[s.value])return enter(s.value);const n=+s.value,byHand=hand;go({n,lv:null,place:null},()=>{st.n=n;st.place=null;st.lv=null;st.sel=true;if(st.mode==='floors')st.floor=apt().lv[0];rebuild();if(st.mode==='walk'){goRoom(aptRooms()[0]);if(byHand)canvas.focus({preventScroll:true})}else if(st.mode!=='building')frame()})};return s}
+function chooser(){const s=el('select',{className:'btn','aria-label':say('Choose an apartment')}),n0=st.auto&&st.mode==='building'?null:st.n;if(!n0)s.append(el('option',{value:'',textContent:say('Choose an apartment'),selected:true,disabled:true}));for(const a of APT)if(a)s.append(el('option',{value:a.n,textContent:say('Apartment {0}: {1}',a.n,`${a.lv.length>1?say('floors 9–10'):lname(a.lv[0])}, ${say(a.z==='N'?'Motzkin':a.z==='S'?'Hayun':'middle')}`),selected:a.n===n0&&!st.place}));s.append(el('optgroup',{label:say('Street entrances')},...Object.values(PLACES).map(p=>el('option',{value:p.id,textContent:say(p.name),selected:st.place===p.id}))));let hand=false;s.onpointerdown=()=>{hand=true};s.onkeydown=()=>{hand=false};s.onchange=()=>{if(PLACES[s.value])return enter(s.value);const n=+s.value,byHand=hand;go({n,lv:null,place:null},()=>{st.n=n;st.auto=false;st.place=null;st.lv=null;st.sel=true;if(st.mode==='floors')st.floor=apt().lv[0];rebuild();if(st.mode==='walk'){goRoom(aptRooms()[0]);if(byHand)canvas.focus({preventScroll:true})}else if(st.mode!=='building')frame()})};return s}
 const furnB=()=>btn(say('Furniture'),()=>go({furn:!st.furn},()=>{st.furn=!st.furn;const w={...walk};rebuild();Object.assign(walk,w);if(st.mode==='walk'&&!free(walk.x,walk.y))goRoom(aptRooms().find(r=>pip(walk.x,walk.y,r.ring))||aptRooms()[0])}),{on:st.furn,l:say('Show furniture')});
 const cutB=()=>btn(say('Full walls'),()=>go({cut:!st.cut},()=>{st.cut=!st.cut;rebuild()}),{on:!st.cut,l:say('Show walls at full height')});
 const enter=p=>open('walk',{place:p});
@@ -274,10 +274,11 @@ const doorsB=()=>btn(say('Cupboards'),()=>{st.doors=!st.doors;const w={...walk};
 const entranceB=p=>btn(say(PLACES[p].name),()=>enter(p),{l:say('Walk into: {0}',say(PLACES[p].name))});
 // the apartments of one floor, from the Motzkin Street side to the Hayun Street side
 function onFloor(id,f,on){const r=el('div',{className:'row',role:'group'});r.setAttribute('aria-label',say('Choose an apartment'));for(const[z,n]of Object.entries(lvl[id].apts)){const b=btn(say('Apt {0}',n),()=>f(n),{...(on===undefined?{}:{on:n===on}),l:say('Apartment {0}: {1}',n,say(side[z]))});b.style.flex='1';r.append(b)}return r}
-// the garage is its own page: spots, driving in and out, the walk to the elevators
-const garageB=(t,q='')=>el('a',{className:'btn',href:'garage/'+q,textContent:t});
+// the garage is its own page: spots, driving in and out, the walk to the elevators. It ranks the spots for the apartment someone picked,
+// but not for the one shown only because nothing was picked yet (st.auto)
+const garageB=(t,floor)=>{const q=new URLSearchParams;if(st.n&&!st.auto)q.set('apt',st.n);if(floor)q.set('floor',floor);return el('a',{className:'btn',href:'garage/'+(String(q)&&'?'+q),textContent:t})};
 function facts(){const a=apt(),p=el('p',{className:'facts'});const t=a.lv.map(id=>M.area[lvl[id].plan][a.z]),tot=t.reduce((s,q)=>s+q[0],0),bal=t.reduce((s,q)=>s+q[2],0);p.append(el('b',{textContent:m2(tot)}),say(' with walls, '),el('b',{textContent:m2(bal)}),say(a.n===2?' garden terrace':a.lv.length>1&&a.z!=='M'?' roof terrace':' balcony'));return p}
-function setMode(m){N.leave();st.towers=false;const was=st.mode;if(m!=='walk')st.place=null;if(!st.place&&!st.n&&(m==='apt'||m==='walk'))st.n=1;st.mode=m;if(m==='walk'){if(st.place){const r=aptRooms()[0],[x,y,a]=r.spot;Object.assign(walk,{x,y,yaw:a,room:r})}else st.lv=aptLv();walk.z=walk.gz=0}walk.out=false;rebuild();if(m==='walk'){goRoom(aptRooms()[0])}else frame(was==='walk');}
+function setMode(m){N.leave();st.towers=false;const was=st.mode;if(m!=='walk')st.place=null;if(!st.place&&!st.n&&(m==='apt'||m==='walk')){st.n=1;st.auto=true}st.mode=m;if(m==='walk'){if(st.place){const r=aptRooms()[0],[x,y,a]=r.spot;Object.assign(walk,{x,y,yaw:a,room:r})}else st.lv=aptLv();walk.z=walk.gz=0}walk.out=false;rebuild();if(m==='walk'){goRoom(aptRooms()[0])}else frame(was==='walk');}
 // the floors view opens on the floor someone is on, so read it before the entrance is let go
 const open=(m,change={})=>{change={place:null,...(m==='floors'&&st.mode!=='floors'&&(st.place||st.n)?{floor:aptLv()}:{}),...change};go({mode:m,...change},()=>{Object.assign(st,change);setMode(m)})};
 function ui(){const X=$('#ctx'),F=document.activeElement,had=X.contains(F)?[F.tagName,F.getAttribute('aria-label')||(F.tagName==='BUTTON'?F.textContent:''),[...X.querySelectorAll('button,select')].indexOf(F)]:null;X.textContent='';const m=st.mode,a=apt();for(const b of $('#tabs').children)b.setAttribute('aria-pressed',b.dataset.m===m);N.address();$('#joy').hidden=m!=='walk'||st.view||!!st.tour;$('#zoom').hidden=st.view||!!st.tour;$('#sunb').hidden=$('#eveb').hidden=m==='apt'||!!st.tour;if(m==='apt'||st.tour){$('#sun').hidden=true;$('#sunb').setAttribute('aria-expanded','false');play(false)}
@@ -286,8 +287,8 @@ function ui(){const X=$('#ctx'),F=document.activeElement,had=X.contains(F)?[F.ta
  else if(m==='building')X.append(el('div',{className:'row'},chooser(),...(st.n?[btn(say('Go in'),()=>open('walk'),{p:1})]:[])),...(st.n?[facts()]:[]),el('div',{className:'row wrap'},N.tourB(),entranceB('M'),entranceB('H'),garageB(say('Parking garage')),...(SUR.plan?[btn(say('Planned towers'),()=>{st.towers=!st.towers;light();ui();frame()},{on:!!st.towers,l:say('Show the towers planned at the end of Motzkin Street')})]:[])),el('p',{className:'credit',textContent:say(st.towers?'Light blue towers are approved but not built.':'Finishes and planting are illustrative until the builder confirms them. Nearby buildings are approximate. Light blue towers are approved but not built.')}),el('div',{className:'row cr'},N.sourcesB(),el('p',{className:'credit',dir:'ltr'},el('a',{href:'https://www.openstreetmap.org/copyright',target:'_blank',rel:'noopener',textContent:'© OpenStreetMap'}),', Overture Maps, ',el('a',{href:CITY,target:'_blank',rel:'noopener',textContent:say('Petah Tikva Municipality')}))));
  if(m==='floors'){const s=el('div',{className:'scroll'});for(const l of[...M.levels])s.append(btn({B3:ltr('−3'),B2:ltr('−2'),B1:ltr('−1'),G:say('Ground'),R:say('Roof')}[l.id]||l.id,()=>go({floor:l.id},()=>{st.floor=l.id;const nn=st.n&&Object.entries(l.apts).find(([z])=>z===apt().z);if(nn){st.n=nn[1];st.lv=l.id}rebuild();frame()}),{on:l.id===st.floor,l:fname(l.id)}));X.append(s);requestAnimationFrame(()=>{const o=s.querySelector('[aria-pressed=true]');if(o){const p=o.getBoundingClientRect(),q=s.getBoundingClientRect();s.scrollLeft+=p.left+p.width/2-q.left-q.width/2}});
    if(BYLEVEL[st.floor])X.append(el('div',{className:'row'},entranceB(BYLEVEL[st.floor])));
-   if(/^B/.test(st.floor))X.append(el('div',{className:'row'},garageB(say('Parking spots and driving in'),'?floor=-'+st.floor[1])));
-   if(!/^[BR]/.test(st.floor))X.append(onFloor(st.floor,n=>{st.sel=true;open('apt',{n,lv:st.floor})}),el('div',{className:'row'},furnB(),cutB()))}
+   if(/^B/.test(st.floor))X.append(el('div',{className:'row'},garageB(say('Parking spots and driving in'),'-'+st.floor[1])));
+   if(!/^[BR]/.test(st.floor))X.append(onFloor(st.floor,n=>{st.sel=true;st.auto=false;open('apt',{n,lv:st.floor})}),el('div',{className:'row'},furnB(),cutB()))}
  if((m==='apt'||m==='walk')&&!st.tour&&!st.view){X.append(el('div',{className:'row'},chooser(),furnB(),N.shareB()));
   if(m==='apt'){if(innerWidth>=700)X.append(facts());const r=el('div',{className:'scroll'},cutB(),btn(say('Room sizes'),sizes));X.append(r);if(a.lv.length>1)for(const i of a.lv)r.append(btn(say('Floor {0}',i),()=>go({lv:i},()=>{st.lv=i;rebuild();frame()}),{on:i===aptLv()}))}
   else{const s=el('div',{className:'scroll'},st.place?doorsB():N.viewB());if(a.lv.length>1)for(const i of a.lv)if(i!==aptLv())s.append(btn(say(i==='10'?'Stairs up':'Stairs down'),()=>go({lv:i},()=>{st.lv=i;rebuild();goRoom(aptRooms()[0])}),{p:1}));const cnt={};for(const r of aptRooms()){const n=say(rname(r));cnt[n]=(cnt[n]||0)+1;s.append(btn(n+(cnt[n]>1?' '+cnt[n]:''),()=>goRoom(r)));if(st.place&&r===aptRooms()[0])s.append(mailB())}X.append(s);if(st.place)X.append(el('p',{className:'credit',textContent:say('The plans show the rooms, cupboards, bins and bicycles. The mailboxes, their position and the equipment are illustrative.')}))}}
@@ -325,7 +326,7 @@ function zoom(f){if(st.tour||st.view)return;if(st.mode==='walk'){let z=walk.gz+M
 function pan(dx,dy){const s=orb.dist*.0011*(st.mode==='building'?1:1),r=new T.Vector3(1,0,0).applyQuaternion(cam.quaternion),u=st.mode==='building'?new T.Vector3(0,1,0):new T.Vector3(-Math.sin(orb.yaw),0,-Math.cos(orb.yaw));orb.t.addScaledVector(r,-dx*s).addScaledVector(u,dy*s);const f=st.towers?90:0;orb.t.x=Math.max(-15-f,Math.min(55+f,orb.t.x));orb.t.z=Math.max(-25-f,Math.min(18,orb.t.z));orb.t.y=Math.max(-10,Math.min(40+f,orb.t.y));goal.t.copy(orb.t);kick()}
 const rc=new T.Raycaster;
 function tap(x,y){if(st.tour||st.view)return;rc.setFromCamera(new T.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),cam);
- if(st.mode==='building'||st.mode==='floors'){picks.updateMatrixWorld(true);const ps=picks.children.filter(p=>st.mode==='building'||lvl[st.floor].apts[M.plans[lvl[st.floor].plan]&&APT[p.userData.n].z]===p.userData.n&&Math.abs(p.position.y-lvl[st.floor].ffl*C)<.01);for(const p of ps)p.material.side=T.FrontSide;const h=rc.intersectObjects(ps)[0];if(h){const n=h.object.userData.n;st.sel=true;if(st.mode==='floors')open('apt',{n,lv:st.floor});else{st.n=n;st.lv=null;rebuild()}}}
+ if(st.mode==='building'||st.mode==='floors'){picks.updateMatrixWorld(true);const ps=picks.children.filter(p=>st.mode==='building'||lvl[st.floor].apts[M.plans[lvl[st.floor].plan]&&APT[p.userData.n].z]===p.userData.n&&Math.abs(p.position.y-lvl[st.floor].ffl*C)<.01);for(const p of ps)p.material.side=T.FrontSide;const h=rc.intersectObjects(ps)[0];if(h){const n=h.object.userData.n;st.sel=true;st.auto=false;if(st.mode==='floors')open('apt',{n,lv:st.floor});else{st.n=n;st.lv=null;rebuild()}}}
  else if(st.mode==='walk'){const l=lvl[aptLv()],b=rise(),P=new T.Plane(new T.Vector3(0,1,0),-(l.ffl+b)*C),q=rc.ray.intersectPlane(P,new T.Vector3);if(q){walk.to=[q.x/C,-q.z/C];walk.stuck=0}}kick()}
 const keys={};addEventListener('keydown',e=>{if(!$('#sheet').hidden||e.metaKey||e.ctrlKey||e.altKey)return;
  // a list or the time slider keeps its arrows, but letters still walk
