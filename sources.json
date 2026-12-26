@@ -25,6 +25,20 @@
     {"file": "URB-p-2.pdf", "use": {"en": "Parking garage page: basement 2", "he": "דף החניון: מרתף 2", "ru": "Страница парковки: подвал 2"}},
     {"file": "URB-p-3.pdf", "use": {"en": "Parking garage page: basement 3", "he": "דף החניון: מרתף 3", "ru": "Страница парковки: подвал 3"}}
    ]
+  },
+  {
+   "name": {"en": "Apartment areas, architect's final table", "he": "שטחי הדירות, הטבלה הסופית של האדריכל", "ru": "Площади квартир, итоговая таблица архитектора"},
+   "date": "2026-12-07",
+   "files": [
+    {"file": "שטח פלדלת כולל מסתור כביסה2.pdf", "use": {"en": "Apartment and balcony areas", "he": "שטחי הדירות והמרפסות", "ru": "Площади квартир и балконов"}}
+   ]
+  },
+  {
+   "name": {"en": "Technical specification", "he": "מפרט טכני", "ru": "Техническая спецификация"},
+   "date": "2021-01-25",
+   "files": [
+    {"file": "§ 3.7", "use": {"en": "Number of sockets and lights in each kind of room", "he": "מספר השקעים ונקודות התאורה בכל סוג חדר", "ru": "Число розеток и светильников в помещениях каждого типа"}}
+   ]
   }
  ],
  "around": {"name": {"en": "The surroundings", "he": "הסביבה", "ru": "Окружение"}, "date": "2026-12-25",

@@ -7,7 +7,7 @@ function paint(w,h,size,draw,bump){const c=document.createElement('canvas');c.wi
 const speck=(g,w,h,n,a,s0,s1,cs)=>{for(let i=0;i<n;i++){g.fillStyle=`rgba(${cs[Math.floor(rnd()*cs.length)]},${rnd()*a})`;const s=rr(s0,s1),x=rnd()*w,y=rnd()*h;for(const X of x+s>w?[x,x-w]:[x])for(const Y of y+s>h?[y,y-h]:[y])g.fillRect(X,Y,s,s*rr(.4,1))}};
 export function finishes(MAT){
  const conc=paint(512,512,[2.4,2.4],(g,w,h)=>{g.fillStyle='#e2e2e1';g.fillRect(0,0,w,h);speck(g,w,h,700,.022,8,90,['255,255,255','60,62,66']);speck(g,w,h,1500,.1,1,3,['50,52,56','255,255,255'])});
- for(const[k,c]of[['cladB','#a3a5a7'],['cladC','#aaacae']]){MAT[k].map=conc;MAT[k].color.set(c);MAT[k].roughness=.88}
+ for(const[k,c]of[['cladB','#66686c'],['cladC','#85888b']]){MAT[k].map=conc;MAT[k].color.set(c);MAT[k].roughness=.88}
  MAT.road.map=paint(512,512,[5,5],(g,w,h)=>{g.fillStyle='#d6d6d6';g.fillRect(0,0,w,h);speck(g,w,h,140,.06,30,130,['0,0,0','255,255,255']);speck(g,w,h,9000,.26,1,3,['20,20,20','255,255,255'])});MAT.road.color.set('#8d9092');
  // small paving blocks, laid like bricks
  const pave=(tone)=>paint(512,512,[1.6,1.6],(g,w,h)=>{g.fillStyle='#8a8782';g.fillRect(0,0,w,h);const H=32,W=64;for(let r=0;r<h/H;r++)for(let i=-1;i<w/W;i++){const v=tone+rnd()*34,q=rnd()*8;g.fillStyle=`rgb(${v},${v-q*.4},${v-q})`;const x=i*W+(r%2)*W/2;g.fillRect(x+1.2,r*H+1.2,W-2.4,H-2.4)}speck(g,w,h,2500,.12,1,3,['30,30,30','255,255,255'])});
