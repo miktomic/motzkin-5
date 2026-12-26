@@ -6,7 +6,7 @@
 <meta name="description" content="Interactive 3D model of the parking garage planned at Motzkin 5, Petah Tikva: spot sizes, driving in and out, and the walk to the elevators">
 <title>Motzkin 5 parking garage</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="modulepreload" href="../three.module.min.js?v=188"><link rel="modulepreload" href="orbit-controls.module.js?v=188">
+<link rel="modulepreload" href="../three.module.min.js?v=188"><link rel="modulepreload" href="orbit-controls.module.js?v=188"><link rel="modulepreload" href="cars.js?v=194">
 <style>
 :root{color-scheme:light dark;--f:"Avenir Next","Segoe UI",system-ui,sans-serif;--bg:light-dark(#fbfaf7,#232c30);--ink:light-dark(#20292d,#eef1ef);--dim:light-dark(#5a666b,#a9b4b7);--line:light-dark(#d3d6d2,#3b474c);--blue:light-dark(#0757c9,#7db4ff);--acc:light-dark(#b4491f,#e88a5c);--accink:light-dark(#fff,#1d1410);--pick:#ff5a1f;--soft:light-dark(#efece5,#2e393e)}
 *{box-sizing:border-box;min-width:0}
@@ -90,6 +90,6 @@ addEventListener('error',function(e){if(e.filename&&e.filename.indexOf(location.
 <p class="est"><span data-r>Время, маршруты и работа светофоров — оценка, рассчитанная для машины из примера.</span><span data-e>Times, routes and traffic light timing are estimates, worked out for the example car.</span><span data-h>הזמנים, המסלולים ותזמון הרמזורים הם הערכה שחושבה עבור הרכב לדוגמה.</span></p><p class="est"><a href="../?sources" style="color:inherit"><span data-r>Исходные документы</span><span data-e>Source documents</span><span data-h>מסמכי המקור</span></a></p></section></div></main>
 <section id="paper" aria-hidden="true"></section>
 <script src="sim.js" onerror="loadFailed()"></script>
-<script type="module" src="garage.js?v=193" onerror="loadFailed()"></script>
+<script type="module" src="garage.js?v=194" onerror="loadFailed()"></script>
 <script nomodule>loadFailed(1)</script>
 </body></html>
