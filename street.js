@@ -19,6 +19,12 @@ export const side=n=>Math.abs(n[0])>Math.abs(n[1])?(n[0]>0?'N':'S'):n[1]>0?'W':'
 export const cleared=(x,y)=>x<-150&&x>-700&&y>1000&&y<3000||x<-350&&x>-700&&y>-3100&&y<0||x>4300&&x<4700&&y>-2900&&y<-300||x>5500&&x<5900&&y>850&&y<1900;
 // hedges: x0,y0,x1,y1, bottom, top
 export const HEDGES=[[-455,-2760,-385,-420,30,125],[-470,1180,-400,1420,95,190],[4330,-880,4420,-500,-215,-130],[4330,-2850,4420,-2640,-240,-120],[5600,-1500,5690,-760,-295,-200],[5580,1880,5660,2560,-240,-165]];
+// The fenced playground beside the lot, seen in the photographs. The gate, the swings and the football goal are placed by eye.
+// ring: the ground inside the fence. gate: the gap in the fence, from y to y. blocks: boxes nobody walks through; posts: x, y, radius.
+export const PLAY={ring:[3345,-1180,4470,-1215,4543,-2665,3345,-2725],gate:[-1795,-1685],
+ swing:{x:3580,y:[-1610,-1230],h:225,seats:[-1500,-1330]},ladder:[3920,-1326,-1392],chute:[[4010,-1480,160],[4060,-1480,150],[4120,-1479,112],[4180,-1477,72],[4235,-1475,42],[4285,-1472,27],[4320,-1470,24]],goal:[3690,3940,-2640,-2700,135],
+ blocks:[[3820,-1580,4020,-1380],[3885,-1395,3955,-1318],[4010,-1512,4330,-1442],[3430,-1625,3730,-1215],[3682,-2715,3948,-2636]],
+ posts:[[3920,-1700,146],[3480,-2640,9],[4080,-2660,9],[4125,-2130,9],[3505,-2090,9],[4090,-1710,9],[3560,-1690,9],[4230,-1350,24],[4260,-2380,22],[4250,-1950,18]]};
 export function dress({Bag,groundZ,parts,inst,add,tree,mat,MAT,std,tx,canvas,rnd,rr}){
  // ---------- stone walls: squared white blocks on Hayun Street, rough stone on Motzkin Street
  const stone=(rough)=>{const[a,g]=canvas(512,256),[b,h]=canvas(512,256);g.fillStyle=rough?'#a89a83':'#bdb5a4';g.fillRect(0,0,512,256);h.fillStyle='#000';h.fillRect(0,0,512,256);
@@ -41,17 +47,29 @@ export function dress({Bag,groundZ,parts,inst,add,tree,mat,MAT,std,tx,canvas,rnd
  along(rough,5535,900,5500,1640,34,62);posts(5538,900,5503,1640,9,5,62,150,[.36,.16,.1]);rail(5538,900,5503,1640,4,72,80,[.32,.14,.09]);rail(5538,900,5503,1640,4,132,140,[.32,.14,.09]);net(5545,900,5510,1640,150,250,[.42,.3,.22]);posts(5545,900,5510,1640,240,6,60,260,[.36,.16,.1]);
  // Motzkin Street, this side: planters and steps next to the lot, then the fenced playground
  along(rough,4440,-520,4460,-900,36,78);along(rough,4468,-1010,4480,-1180,36,78);for(let i=0;i<5;i++){rough.k=[1,1,1];rough.box([4478,-1005],[0,1],[-1,0],0,100,i*32,i*32+34,-360,-285+i*16)}
- along(rough,4485,-1200,4560,-2680,34,36);
- {const g=[.07,.22,.17],F=[[4485,-1200,4560,-2680],[4560,-2680,3330,-2740],[4485,-1200,3330,-1160],[3330,-1160,3330,-2740]];F.forEach(([a,b,c,d],i)=>{const h=i?0:36;posts(a,b,c,d,14,2.4,h+8,h+118,g);rail(a,b,c,d,4,h+114,h+120,g);rail(a,b,c,d,4,h+10,h+15,g)})
+ const gx=y=>4485-(y+1200)*75/1480,[g0,g1]=PLAY.gate;along(rough,4485,-1200,gx(g1),g1,34,36);along(rough,gx(g0),g0,4560,-2680,34,36);
+ {const g=[.07,.22,.17],F=[[4485,-1200,gx(g1),g1],[gx(g0),g0,4560,-2680],[4560,-2680,3330,-2740],[4485,-1200,3330,-1160],[3330,-1160,3330,-2740]];F.forEach(([a,b,c,d],i)=>{const h=i>1?0:36;posts(a,b,c,d,14,2.4,h+8,h+118,g);rail(a,b,c,d,4,h+114,h+120,g);rail(a,b,c,d,4,h+10,h+15,g)})
   const z=groundZ(3900)+14;const Q=(p,q,k,n=[0,0,1])=>{plain.k=k;plain.q(...p.map(([x,y,h])=>[x,y,z+h]),n);void q};
   Q([[3340,-2730,0],[4545,-2670,0],[4475,-1210,0],[3340,-1170,0]],0,[.32,.47,.22]);
   // shade sails
   const teal=[.12,.42,.46],sand=[.86,.55,.24];Q([[3480,-2640,330],[4080,-2660,300],[4120,-2130,345],[3500,-2080,300]],0,teal);Q([[3520,-2120,310],[4130,-2160,335],[4090,-1720,300],[3560,-1700,340]],0,sand);
   plain.k=[.3,.33,.34];for(const[x,y]of[[3480,-2640],[4080,-2660],[4125,-2130],[3505,-2090],[4090,-1710],[3560,-1690]])plain.box([x,y],[1,0],[0,1],-5,5,-5,5,z,z+345);
   // climbing tower with slides
-  const O=[.93,.45,.08],Y=[.95,.72,.12],B=[.06,.2,.68];plain.k=Y;for(const[x,y]of[[-90,-90],[90,-90],[-90,90],[90,90]])plain.box([3920,-1480],[1,0],[0,1],x-6,x+6,y-6,y+6,z,z+470);plain.k=O;for(const h of[150,300])plain.box([3920,-1480],[1,0],[0,1],-92,92,-92,92,z+h,z+h+10,true);for(const[a,b,c,d]of[[-92,-86,-80,80],[86,92,-80,80]])for(let h=20;h<450;h+=42)plain.box([3920,-1480],[1,0],[0,1],a,b,c,d,z+h,z+h+26);for(let h=310;h<440;h+=42)plain.box([3920,-1480],[1,0],[0,1],-80,80,86,92,z+h,z+h+26);
+  const O=[.93,.45,.08],Y=[.95,.72,.12],B=[.06,.2,.68];plain.k=Y;for(const[x,y]of[[-90,-90],[90,-90],[-90,90],[90,90]])plain.box([3920,-1480],[1,0],[0,1],x-6,x+6,y-6,y+6,z,z+470);plain.k=O;for(const h of[150,300])plain.box([3920,-1480],[1,0],[0,1],-92,92,-92,92,z+h,z+h+10,true);for(let h=20;h<450;h+=42){plain.box([3920,-1480],[1,0],[0,1],-92,-86,-80,80,z+h,z+h+26);for(const[c,d]of h>140&&h<260?[[-80,-34],[34,80]]:[[-80,80]])plain.box([3920,-1480],[1,0],[0,1],86,92,c,d,z+h,z+h+26)} // the gap leads to the slide
+  for(let h=310;h<440;h+=42)plain.box([3920,-1480],[1,0],[0,1],-80,80,86,92,z+h,z+h+26);
   const pts=[];for(let i=0;i<=46;i++){const u=i/46,a=u*Math.PI*4.2-1.2;pts.push(new T.Vector3((3920+Math.cos(a)*105)*C,(z+320-u*285)*C,-(-1700+Math.sin(a)*105)*C))}add(new T.TubeGeometry(new T.CatmullRomCurve3(pts),70,.36,9),std('#1747a8',.32));
-  add(new T.TubeGeometry(new T.CatmullRomCurve3([[4010,-1480,160],[4120,-1480,110],[4230,-1475,45],[4300,-1470,22]].map(([x,y,h])=>new T.Vector3(x*C,(z+h)*C,-y*C))),16,.24,8),std('#c42a26',.35))}
+  // a square bar between two points
+  const bar=(k,p,q,r=2.5)=>{const d=[0,1,2].map(i=>q[i]-p[i]),l=Math.hypot(...d),u=d.map(v=>v/l),a=Math.abs(u[2])>.9?[1,0,0]:[0,0,1],X=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],n=v=>{const m=Math.hypot(...v);return v.map(w=>w/m)},e=n(X(u,a)),f=X(u,e),P=(o,i,j)=>o.map((v,c)=>v+(e[c]*i+f[c]*j)*r+(c===2?z:0));plain.k=k;for(const[i,j]of[[1,0],[0,1],[-1,0],[0,-1]])plain.q(P(p,i-j,j+i),P(q,i-j,j+i),P(q,i+j,j-i),P(p,i+j,j-i),e.map((v,c)=>v*i+f[c]*j))};
+  // the red slide, an open chute
+  {const R=[.77,.09,.08],W=[.6,.06,.05],L=PLAY.chute,N=(a,b)=>{const l=Math.hypot(b[0]-a[0],b[2]-a[2]);return[(a[2]-b[2])/l,0,(b[0]-a[0])/l]};for(let i=1;i<L.length;i++){const a=L[i-1],b=L[i],n=N(a,b),P=(p,w,h)=>[p[0],p[1]+w,z+p[2]+h];plain.k=R;plain.q(P(a,-24,0),P(b,-24,0),P(b,24,0),P(a,24,0),n);for(const s of[-1,1]){plain.k=R;plain.q(P(a,s*24,0),P(b,s*24,0),P(b,s*28,18),P(a,s*28,18),[0,-s,.2]);plain.k=W;plain.q(P(a,s*28,18),P(b,s*28,18),P(b,s*31,-3),P(a,s*31,-3),[0,s,0])}}for(const x of[4120,4285])for(const s of[-1,1])bar([.3,.33,.34],[x,-1476+s*20,0],[x,-1476+s*20,x<4200?108:24],2)}
+  // the ladder up to it
+  {const[x,y0,y1]=PLAY.ladder;for(const s of[-1,1])bar(B,[x+s*24,y0,0],[x+s*24,y1,205],2.2);for(let i=1;i<7;i++){const h=i*24,y=y0+(y1-y0)*h/205;bar(Y,[x-24,y,h],[x+24,y,h],1.5)}}
+  // swings: a frame and one free seat; the other seat belongs to the children (playground.js)
+  {const{x,y:[a,b],h,seats}=PLAY.swing;bar(B,[x,a,h],[x,b,h],4);for(const y of[a,b]){for(const s of[-1,1])bar(Y,[x,y,h],[x+s*72,y,0],3.5);bar(Y,[x-40,y,98],[x+40,y,98],2)}const y=seats[1];for(const s of[-22,22])bar([.5,.52,.53],[x,y+s,h-3],[x,y+s,52],.8);bar([.12,.13,.14],[x,y-24,50],[x,y+24,50],8)}
+  // football goal
+  {const[a,b,y,e,h]=PLAY.goal,w=[.93,.93,.92];for(const x of[a,b]){bar(w,[x,y,0],[x,y,h],3);bar(w,[x,y,h],[x,e,0],1.5);bar(w,[x,y,2],[x,e,2],1.5)}bar(w,[a,y,h],[b,y,h],3);bar(w,[a,e,2],[b,e,2],1.5);mesh.k=[.95,.95,.95];mesh.q([a,y,z+h],[b,y,z+h],[b,e,z],[a,e,z],[0,.4,.9],[0,0,(b-a)/40,h/40]);for(const x of[a,b]){const n=[1,0,0];mesh.v(x,y,z,n,0,0);mesh.v(x,e,z,n,1.5,0);mesh.v(x,y,z+h,n,0,3.4)}}
+  // two steps up from the pavement at the gate, and its posts
+  for(const[x,h]of[[4500,29],[4545,14.5]]){rough.k=[1,1,1];rough.box([x,g0+6],[0,1],[1,0],0,g1-g0-12,0,x===4500?45:36,-360,-300+h)}for(const y of[g0,g1])bar(g,[gx(y),y,-44],[gx(y),y,128],4)}
  // sloped low wall and gate beside the white building across
  along(white,5560,1700,5545,1860,30,55,{cap:[.8,.78,.73]});
  for(const[b,m]of[[white,stone(false)],[rough,stone(true)]])add(b.geo(),m);

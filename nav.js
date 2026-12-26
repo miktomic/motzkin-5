@@ -64,14 +64,14 @@ export function nav(A){const{st,M,lvl,APT,walk,say,el,btn,calm}=A;
  const sourcesB=()=>el('button',{className:'srcb',type:'button',textContent:srcLabel(),onclick:sources});
 
  // ---------- the small map
- const map=$('#map'),NS='http://www.w3.org/2000/svg',S=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};let mk='',arrow=null,shapes=new Map,cur=null;
+ const map=$('#map'),NS='http://www.w3.org/2000/svg',S=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};let mk='',arrow=null,shapes=new Map,cur=null,lim=[0,0,0,0]; // lim: the part of the plan on the map; the arrow of someone further away stays at its edge
  const path=r=>r.reduce((s,v,i)=>s+(i%2?-v+' ':(i?'L':'M')+v+' '),'')+'Z';
  function drawMap(){const on=st.mode==='walk'&&!st.tour&&!st.view;map.hidden=!on;if(!on)return;const k=[st.place||st.n,A.level(),A.lang()].join();if(k===mk)return;mk=k;map.textContent='';shapes=new Map;cur=null;const R=A.rooms(),b=[Math.min(...R.map(r=>r.b[0])),Math.min(...R.map(r=>r.b[1])),Math.max(...R.map(r=>r.b[2])),Math.max(...R.map(r=>r.b[3]))],w=b[2]-b[0]+60,h=b[3]-b[1]+60;
-  const s=S('svg',{viewBox:`${b[0]-30} ${-b[3]-30} ${w} ${h}`});map.style.aspectRatio=w+'/'+h;const Z=plan(A.level());s.append(S('path',{d:st.place?R.map(r=>path(r.ring)).join(''):path(Z.zones[APT[st.n].z])+Z.bal.filter(q=>q[0]===APT[st.n].z).map(q=>path(q[1])).join(''),class:'mw'}));
+  const s=S('svg',{viewBox:`${b[0]-30} ${-b[3]-30} ${w} ${h}`});map.style.aspectRatio=w+'/'+h;lim=[b[0]-30,-b[3]-30,w,h];const Z=plan(A.level());s.append(S('path',{d:st.place?R.map(r=>path(r.ring)).join(''):path(Z.zones[APT[st.n].z])+Z.bal.filter(q=>q[0]===APT[st.n].z).map(q=>path(q[1])).join(''),class:'mw'}));
   for(const r of R){const p=S('path',{d:path(r.ring),class:r.out?'mr mo':'mr'});p.append(S('title',{}));p.firstChild.textContent=say(A.rname(r));shapes.set(r,p);s.append(p)}
   arrow=S('g',{});arrow.append(S('path',{d:'M20 0L230-105A253 253 0 0 1 230 105Z',class:'mv'}),S('circle',{r:46,class:'mc'}),S('path',{d:'M34 0L-18-24L-8 0L-18 24Z',class:'mp'}));s.append(arrow);map.append(s)}
  map.onclick=e=>{const s=map.firstChild;if(!s)return;const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(s.getScreenCTM().inverse()),x=q.x,y=-q.y,off=r=>Math.hypot(Math.max(r.b[0]-x,0,x-r.b[2]),Math.max(r.b[1]-y,0,y-r.b[3])),R=A.rooms();A.goRoom(R.find(r=>pip(x,y,r.ring))||[...R].sort((a,b)=>off(a)-off(b))[0]);A.kick()};
- function moveMap(){if(map.hidden||!arrow)return;arrow.setAttribute('transform',`translate(${walk.x.toFixed(1)} ${(-walk.y).toFixed(1)}) rotate(${(-walk.yaw*180/Math.PI).toFixed(1)})`);if(walk.room!==cur){shapes.get(cur)?.classList.remove('on');cur=walk.room;shapes.get(cur)?.classList.add('on')}}
+ function moveMap(){if(map.hidden||!arrow)return;const[x0,y0,w,h]=lim,in_=(v,a,l)=>Math.max(a+50,Math.min(a+l-50,v));arrow.setAttribute('transform',`translate(${in_(walk.x,x0,w).toFixed(1)} ${in_(-walk.y,y0,h).toFixed(1)}) rotate(${(-walk.yaw*180/Math.PI).toFixed(1)})`);if(walk.room!==cur){shapes.get(cur)?.classList.remove('on');cur=walk.room;shapes.get(cur)?.classList.add('on')}}
 
  // ---------- view by floor
  let rise=0,cmp=null;

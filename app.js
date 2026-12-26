@@ -1,10 +1,10 @@
 import * as T from './three.module.min.js?v=188';
 import {DICT} from './i18n.js?v=194';
-import {surround,cutU} from './surround.js?v=190';
-import {nav} from './nav.js?v=193';
+import {surround,cutU} from './surround.js?v=195';
+import {nav} from './nav.js?v=195';
 import {OUT as OL,outside,loadOut,dusk} from './outside.js?v=194';
-import {finishes,planting} from './look.js?v=193';
-import {PLACES,BYLEVEL,lobbyMats,build,doors,porch,porchThings,signs as plates,ground,areas as lobbyAreas} from './lobby.js?v=191';
+import {finishes,planting} from './look.js?v=195';
+import {PLACES,BYLEVEL,lobbyMats,build,doors,porch,porchThings,signs as plates,ground,areas as lobbyAreas} from './lobby.js?v=195';
 import {isShower,surfaces,paintTextures,detail,handled,loadGI,useGI,GI,patch,Shapes} from './interior.js?v=194';
 const LANGS={en:'English',he:'עברית',ru:'Русский'};
 let lang=null;try{lang=localStorage.getItem('lang')}catch{}
@@ -120,6 +120,9 @@ OL.oFl.value=M.levels.slice(0,14).map(l=>l.ffl*C);const lit=loadOut().then(()=>l
 const world=new T.Group;S.add(world);const picks=new T.Group;picks.visible=false;S.add(picks);
 const hiM=new T.MeshBasicMaterial({color:'#e0642f',transparent:true,opacity:.42,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),hi=new T.Group;S.add(hi);
 for(const l of M.levels)for(const[z,n]of Object.entries(l.apts)){const P=M.plans[l.plan],b={},z0=l.id==='G'&&z==='N'?33:0;prism(b,'wall',z0-2,l.ceil-l.ffl,[P.zones[z]],1e9);for(const[q,r]of P.bal)if(q===z)prism(b,'wall',z0,z0+115,[r],1e9);const m=new T.Mesh(b.wall.geo());m.position.y=l.ffl*C;m.userData.n=n;picks.add(m)}
+// ---------- the children on the playground beside the lot (playground.js), fetched once someone is out on Motzkin Street
+let kids=null;const outThere=()=>st.mode==='walk'&&st.place==='M'&&(st.far||walk.out);
+function fetchKids(){if(kids!==null||!outThere())return;kids=false;setTimeout(()=>import('./playground.js?v=195').then(m=>{kids=m.playground({groundZ:around.groundZ,finish:outside,still:calm});kids.group.visible=st.mode==='walk'&&st.place==='M';S.add(kids.group);kick()}).catch(e=>{console.warn(e);setTimeout(()=>{kids=null},2e4)}),600)}
 // ---------- signs in the entrances
 const plate={};for(const p in PLACES){const s=plates(p,{say,mat:t=>{const m=new T.MeshStandardMaterial({map:t,roughness:.6});patch(m);return outside(m,{gi:true})}});s.group.position.y=lvl[PLACES[p].lv[0]].ffl*C;s.group.visible=false;s.group.userData.things=s.things;S.add(s.group);signs.push(...s.draws);plate[p]=s.group}
 // ---------- state
@@ -165,7 +168,7 @@ function go(change,fn){const s={...st,...change};if(!jobs.length&&(seen.has(view
  busy('draw',s.mode==='building'?say('Loading the building…'):s.mode==='floors'?say('Loading the floor…'):s.place?say('Loading the entrance…'):say('Loading apartment {0}…',s.n||1));
  if(jobs.length===1)requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{const q=jobs;jobs=[];for(const f of q)f();warmed()},30)))}
 // after each drawn frame
-function settle(){$('#load')?.remove();if(jobs.length)return;seen.add(viewKey(st));busy(giWait?'sun':'',say('Adding daylight…'))}
+function settle(){$('#load')?.remove();if(jobs.length)return;fetchKids();seen.add(viewKey(st));busy(giWait?'sun':'',say('Adding daylight…'))}
 function rebuild(){
  if(!st.tour)st.far=!!st.place&&st.mode==='walk'&&!walk.out&&PLACES[st.place].out(walk.x,walk.y,0);
  const inner=(id,zone,cut)=>{const o=[group(id,'int',zone,cut)];if(BYLEVEL[id]&&!zone)o.push(leaves(id,!!st.place&&st.doors,cut));return o};
@@ -181,7 +184,7 @@ function rebuild(){
  else if(m==='walk'){for(const l of M.levels)world.add(group(l.id,'ext'));if(st.far){MAT.glass.opacity=1;const k=apt().z==='N'?'B1':'G';if(!st.place&&!apt().lv.includes(k)){world.add(...inner(k));if(st.furn)world.add(group(k,'furn',PLACES[BYLEVEL[k]].z))}}for(const i of apt().lv){world.add(...inner(i));if(st.furn)world.add(group(i,'furn',apt().z))}}
  if(m==='building'||m==='floors')for(const p of picks.children)if(p.userData.n===st.n&&picked()&&st.sel&&m==='building'){const h=new T.Mesh(p.geometry,hiM);h.position.copy(p.position);h.renderOrder=3;hi.add(h)}
  if(m!=='building'){const l=lvl[m==='floors'?st.floor:aptLv()];const pl=m==='walk'&&st.place;if(pl||M.plans[l.plan].rooms.length){const tk=giTk={};giWait=true;loadGI(pl?PLACES[pl].gi:l.plan,pl||st.furn?1:0,q=>{if(tk!==giTk)return;giWait=false;kick();if(!q.a||st.far&&!pl)return;useGI(q,l.ffl,!pl&&l.plan==='p0');envKey='';light()})}}
- light();labels();ui();N.drawMap();man.visible=m==='walk'&&walk.out;kick()}
+ light();labels();ui();N.drawMap();man.visible=m==='walk'&&walk.out;if(kids)kids.group.visible=m==='walk'&&st.place==='M';kick()}
 let giTk=null;
 function light(){const h=st.hour,{alt,az,v}=sunAt(h,st.season),up=alt>-.0145;
  const over=st.mode==='walk'&&walk.out,dolls=st.mode==='apt',in_=st.mode==='walk'&&!st.far,c=new T.Vector3(20,st.mode==='building'||st.far?16:lvl[st.mode==='floors'?st.floor:aptLv()].ffl*C,-4);let ext=in_&&!over||dolls?11:95;
@@ -443,7 +446,7 @@ let last=0,beat=0;
 function loop(t){requestAnimationFrame(loop);const gap=t-last,dt=Math.min(.1,gap/1000||.016);last=t;if(hold)return;
  if(st.play&&t-beat>45){const[a,b]=dayOf(st.season);st.hour+=Math.min(.12,(t-beat)/1000)*(b-a+.6)/18;beat=t;if(st.hour>b+.3)st.hour=a-.3;$('#hr').value=st.hour;light()}
  if(st.tour){halt();walk.lift=rise();if(N.tick(dt))dirty=true}
- else if(st.mode==='walk'){const was=walk.go;if(N.eyeOff(dt))dirty=true;if(step(dt)||was!==walk.go)dirty=true;const d=walk.gz-walk.z;if(Math.abs(d)>.002){walk.z+=d*(1-Math.exp(-dt*7));if(Math.abs(walk.gz-walk.z)<=.002)walk.z=walk.gz;const o=walk.z>=1;if(o!==walk.out){walk.out=o;walk.face=walk.yaw;rebuild()}lens();dirty=true}if(st.place)crossed(18)}
+ else if(st.mode==='walk'){const was=walk.go;if(N.eyeOff(dt))dirty=true;if(step(dt)||was!==walk.go)dirty=true;const d=walk.gz-walk.z;if(Math.abs(d)>.002){walk.z+=d*(1-Math.exp(-dt*7));if(Math.abs(walk.gz-walk.z)<=.002)walk.z=walk.gz;const o=walk.z>=1;if(o!==walk.out){walk.out=o;walk.face=walk.yaw;rebuild()}lens();dirty=true}if(st.place)crossed(18);if(kids&&outThere()&&kids.tick(dt,cam,walk))dirty=true}
  else if(fly)flight(gap/1000);
  else{const k=1-Math.exp(-dt*6),e=Math.abs(goal.yaw-orb.yaw)+Math.abs(goal.pitch-orb.pitch)+Math.abs(goal.dist-orb.dist)*.1+goal.t.distanceTo(orb.t)*.1;if(e>.001){orb.yaw+=(goal.yaw-orb.yaw)*k;orb.pitch+=(goal.pitch-orb.pitch)*k;orb.dist+=(goal.dist-orb.dist)*k;orb.t.lerp(goal.t,k);dirty=true}}
  if(!dirty){pace.run=0;pace.win=[];if(t-pace.at>500&&!ptr.size)setRes(fullRes());if(!dirty)return}
@@ -462,4 +465,4 @@ $('#lang').append(...Object.entries(LANGS).map(([value,textContent])=>el('option
 $('#lang').onchange=e=>{setLang(e.target.value);light();labels();ui();N.drawMap();size();if(st.mode==='apt'||st.mode==='floors')refit()};
 {const v=N.openLink();if(PLACES[v]){st.place=v;setMode('walk')}else if(v)setMode(v==='apt'?v:'walk');else rebuild();if(v==='out')N.viewOn(false);N.opened()}size();if(st.mode!=='walk')frame(true);intro();warmed();requestAnimationFrame(loop);
 setTimeout(()=>paintTextures(()=>{forgetEnvs();kick();painted()}),300);
-if(location.hostname==='localhost')window.__m={fly:()=>fly,pace,bake:()=>bake,envs,move,cubeT,GI,zoom,MAT,st,walk,orb,goal,setMode:m=>setMode(m),rebuild,frame,goRoom,aptRooms,kick,R,APT,free,S,cam,T,site,M,lvl,world,hi,light,play,around,labels,sun,N};
+if(location.hostname==='localhost')window.__m={fly:()=>fly,pace,bake:()=>bake,envs,move,cubeT,GI,zoom,MAT,st,walk,orb,goal,setMode:m=>setMode(m),rebuild,frame,goRoom,aptRooms,kick,R,APT,free,S,cam,T,site,M,lvl,world,hi,light,play,around,labels,sun,N,kids:()=>kids};

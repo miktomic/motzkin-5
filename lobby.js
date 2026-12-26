@@ -3,7 +3,7 @@
 // The plans name each cupboard and room but do not draw what is inside, so the equipment itself is illustrative.
 // Plan units are cm; x runs toward Motzkin Street, y toward the west; heights are above the lobby floor.
 import * as T from './three.module.min.js?v=188';
-import {AREAS} from './lobby-walk.js?v=191';
+import {AREAS} from './lobby-walk.js?v=195';
 const C=.01,PI=Math.PI;
 const rect=(a,b,c,d)=>[a,b,c,b,c,d,a,d];
 const room=(name,ring,spot,o={})=>{let a=0,x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<ring.length;i+=2){const j=(i+2)%ring.length;a+=ring[i]*ring[j+1]-ring[j]*ring[i+1];x0=Math.min(x0,ring[i]);x1=Math.max(x1,ring[i]);y0=Math.min(y0,ring[i+1]);y1=Math.max(y1,ring[i+1])}return{z:'L',labs:[[name]],ring,b:[x0,y0,x1,y1],a:Math.abs(a)/2e4,spot,up:0,...o}};
@@ -28,8 +28,10 @@ export const PLACES={
    room('Side path',[3145,-190,4430,-190,4430,-26,3720,-26,3720,0,3145,0],[4050,-110,PI],{out:1}),room('Street',[4430,-250,5000,-250,5000,950,4430,950],[4890,545,PI,.02],{out:1,street:1})]}};
 export const BYLEVEL={G:'H',B1:'M'};
 const has=(r,x,y)=>{const g=r.ring;let c=false;for(let i=0,j=g.length-2;i<g.length;j=i,i+=2)if(g[i+1]>y!==g[j+1]>y&&x<(g[j]-g[i])*(y-g[i+1])/(g[j+1]-g[i+1])+g[i])c=!c;return c};
+// the playground beside the lot lies two steps above the pavement (PLAY in street.js)
+const playUp=(x,y)=>{const e=4485-(y+1200)*75/1480;return y>-1195||x>4581?null:x<e?18.5:y<-1690&&y>-1790?x<4545?4:-10.5:null};
 // height of the floor or paving under a person; the road beside the Motzkin Street pavement lies a kerb lower
-export function ground(p,x,y){const P=PLACES[p];if(P.out(x,y,0))return p==='M'&&x>4630+(631-y)*.0565?-39:y<(p==='H'?300:0)&&!(x>-15&&x<220&&y>0)?P.side(x):P.front(x);return P.rooms.find(r=>!r.out&&has(r,x,y))?.up??0}
+export function ground(p,x,y){const P=PLACES[p],u=p==='M'?playUp(x,y):null;if(u!==null)return u;if(P.out(x,y,0))return p==='M'&&x>4630+(631-y)*.0565?-39:y<(p==='H'?300:0)&&!(x>-15&&x<220&&y>0)?P.side(x):P.front(x);return P.rooms.find(r=>!r.out&&has(r,x,y))?.up??0}
 // where a person can walk: with furniture, and with the cupboard doors open
 export const areas=(p,furn,open)=>AREAS[p][(furn?'f':'')+(open?'o':'')||'-'];
 
