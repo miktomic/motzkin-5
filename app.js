@@ -1,11 +1,11 @@
 import * as T from './three.module.min.js?v=188';
-import {DICT} from './i18n.js?v=193';
+import {DICT} from './i18n.js?v=194';
 import {surround,cutU} from './surround.js?v=190';
 import {nav} from './nav.js?v=193';
-import {OUT as OL,outside,loadOut,dusk} from './outside.js?v=190';
+import {OUT as OL,outside,loadOut,dusk} from './outside.js?v=194';
 import {finishes,planting} from './look.js?v=193';
 import {PLACES,BYLEVEL,lobbyMats,build,doors,porch,porchThings,signs as plates,ground,areas as lobbyAreas} from './lobby.js?v=191';
-import {surfaces,paintTextures,detail,handled,loadGI,useGI,GI,patch,Shapes} from './interior.js?v=190';
+import {isShower,surfaces,paintTextures,detail,handled,loadGI,useGI,GI,patch,Shapes} from './interior.js?v=194';
 const LANGS={en:'English',he:'עברית',ru:'Русский'};
 let lang=null;try{lang=localStorage.getItem('lang')}catch{}
 if(!LANGS[lang])lang={he:'he',iw:'he',ru:'ru'}[(navigator.language||'').slice(0,2)]||'en';
@@ -33,14 +33,14 @@ const wood=tex(1024,512,[2.4,1.2],(g,w,h)=>{const n=8,r=h/n;for(let i=0;i<n;i++)
 const grid=(a,b,s)=>tex(256,256,[s,s],(g,w)=>{g.fillStyle=a;g.fillRect(0,0,w,w);g.strokeStyle=b;g.lineWidth=3;g.strokeRect(0,0,w,w)});
 const std=(c,r=.9,o={})=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:0,...o});
 const MAT={wall:std('#f3f1ec'),cap:std('#868d91'),slab:std('#f1efea'),cladB:std('#67696d'),cladC:std('#75777b'),frame:std('#3a3e42',.6),glass:std('#7f99a6',.08,{metalness:.35,transparent:true,opacity:.82,depthWrite:false}),
-rail:std('#bfd6da',.1,{transparent:true,opacity:.33,depthWrite:false,side:T.DoubleSide}),louvre:std('#4b4e53',.7),floor:std('#fff',.62,{map:wood}),tile:std('#fff',.45,{map:grid('#dfe0de','#c3c5c3',.6)}),deck:std('#fff',.7,{map:grid('#cfcac0','#b4aea2',.6)}),lobby:std('#fff',.5,{map:grid('#d9d6cf','#bfbbb2',.8)}),
+rail:std('#bfd6da',.1,{transparent:true,opacity:.33,depthWrite:false,side:T.DoubleSide}),shower:std('#e4f1ef',.05,{transparent:true,opacity:.13,depthWrite:false,side:T.DoubleSide}),louvre:std('#4b4e53',.7),floor:std('#fff',.62,{map:wood}),tile:std('#fff',.45,{map:grid('#dfe0de','#c3c5c3',.6)}),deck:std('#fff',.7,{map:grid('#cfcac0','#b4aea2',.6)}),lobby:std('#fff',.5,{map:grid('#d9d6cf','#bfbbb2',.8)}),
 stair:std('#d6d2ca'),door:std('#e7ded0',.6),entry:std('#6b4a33',.6),mamad:std('#b7c0c4',.5),steel:std('#b9c0c4',.35,{metalness:.5}),wood:std('#b28a5e',.6),linen:std('#dfe3e0',.95),pillow:std('#ffffff',.95),san:std('#fcfcfb',.25),water:std('#bfdbe3',.1),dark:std('#2f3337',.4),
 sofa:std('#73828a',.95),sofaseat:std('#87969d',.95),rug:std('#ddd2c1',1),chair:std('#8a6b4e',.7),cabinet:std('#e9e5dc',.5),stone:std('#54575a',.3),machine:std('#c5c9cb',.6),asphalt:std('#8b8e90',.95),conc:std('#aeaca7',.95),roof:std('#d4d1ca',.95),sill:std('#e4e1da',.6),
 leaf:std('#5f7f4c',.95),leaf2:std('#74935a',.95),trunk:std('#6e5a47',1),pot:std('#b8693f',.8),lampm:std('#fff4dc',.6,{emissive:'#ffdf9e',emissiveIntensity:.7}),curtain:std('#efeae0',.95,{side:T.DoubleSide,transparent:true,opacity:.78}),grass:std('#93a673',1),road:std('#73777a',.95),pave:std('#c9c4ba',.95),art:std('#c98b5f',.9)};
 for(const k of['cladB','cladC'])MAT[k].side=T.DoubleSide;
 surfaces(MAT,std);lobbyMats(MAT,std);for(const k of['wall','slab','cladB','cladC','roof'])MAT[k].shadowSide=T.DoubleSide;finishes(MAT);for(const[k,m]of Object.entries(MAT)){patch(m);outside(m,{gi:true,glass:k==='glass'})}
 const FURN=new Set(['wood','linen','pillow','sofa','sofaseat','rug','chair','dark','tvx']),EXT=new Set(['wall','cap','slab','cladB','cladC','frame','glass','rail','louvre','stair','sill','roof','machine','conc','deck']);
-const NOCAST=new Set(['glass','rail','floor','tile','deck','lobby','rug','curtain','wtile','trim','groove','glow','mirror','shade','lineW','ledG']);
+const NOCAST=new Set(['glass','rail','shower','floor','tile','deck','lobby','rug','curtain','wtile','trim','groove','glow','mirror','shade','lineW','ledG']);
 // ---------- geometry
 class Buf{constructor(){this.p=[];this.n=[];this.u=[]}
  v(x,y,z,nx,ny,nz){this.p.push(x*C,z*C,-y*C);this.n.push(nx,nz,-ny);const a=Math.abs(nz)>.5;this.u.push(a?x*C:(x+y)*C,a?y*C:z*C)}
@@ -60,7 +60,7 @@ function clad(bufs,c,cut){const[m,ax,d0,d1,...r]=c;let R2=r;if(cut<9e8){const zs
  for(const v of K.V)for(let i=0;i<v.length;i++){const p=v[i],q=v[(i+1)%v.length],dx=q.x-p.x,dy=q.y-p.y,l=Math.hypot(dx,dy);if(l<.01)continue;const N=ax==='x'?[dy/l,0,-dx/l]:[0,dy/l,-dx/l];b.q(P(p.x,p.y,d0),P(q.x,q.y,d0),P(q.x,q.y,d1),P(p.x,p.y,d1),N)}}
 const sq=(x0,y0,x1,y1)=>[[x0,y0,x1,y0,x1,y1,x0,y1]];
 const disc=(x,y,r,n=12)=>[Array.from({length:n},(_,i)=>[x+r*Math.cos(i/n*2*Math.PI),y+r*Math.sin(i/n*2*Math.PI)]).flat()];
-function meshes(bufs,parent){for(const[m,b]of Object.entries(bufs)){if(!b.p.length)continue;const k=new T.Mesh(b.geo(),MAT[m]??(console.warn('material',m),MAT.wall));k.name=m;k.castShadow=!NOCAST.has(m);k.receiveShadow=m!=='glass'&&m!=='rail';if(m==='glass'||m==='rail'||m==='curtain')k.renderOrder=2;parent.add(k)}return parent}
+function meshes(bufs,parent){for(const[m,b]of Object.entries(bufs)){if(!b.p.length)continue;const k=new T.Mesh(b.geo(),MAT[m]??(console.warn('material',m),MAT.wall));k.name=m;k.castShadow=!NOCAST.has(m);k.receiveShadow=m!=='glass'&&m!=='rail'&&m!=='shower';if(m==='glass'||m==='rail'||m==='shower'||m==='curtain')k.renderOrder=2;parent.add(k)}return parent}
 const lvl=Object.fromEntries(M.levels.map((l,i)=>[l.id,Object.assign(l,{i})]));
 for(const P of Object.values(M.plans))for(const p of P.prims)if(p[0]==='wall'&&p[4].length===8&&p.length===5&&(p[2]>50||p[3]<200)){const g=p[4],xs=g.filter((_,i)=>!(i%2)),ys=g.filter((_,i)=>i%2),o=Math.max(...xs)-Math.min(...xs)>Math.max(...ys)-Math.min(...ys)?0:1,v=o?ys:xs,mid=(Math.max(...v)+Math.min(...v))/2;p[4]=g.map((k,i)=>i%2===o?k+Math.sign(k-mid)*.25:k)}
 const APT=[];for(const l of M.levels)for(const[z,n]of Object.entries(l.apts))if(!APT[n])APT[n]={n,z,lv:[l.id]};else APT[n].lv.push(l.id);
@@ -245,6 +245,9 @@ function ray(x,y,a){let d=0;while(d<600&&free(x+Math.cos(a)*d,y+Math.sin(a)*d))d
 const spots=new Map;
 function goRoom(r){if(r.spot){const[x,y,a,t=-.05]=r.spot;Object.assign(walk,{x,y,yaw:a,face:a,pitch:t,to:null,room:r});halt();walk.lift=rise();here(r);crossed(0);return kick()}
  const key=[aptLv(),st.n,aptRooms().indexOf(r),st.furn].join();let best=spots.get(key)||null;const[x0,y0,x1,y1]=r.b,look=!r.out&&r.labs.length<2&&r.a<16;const mx=(x0+x1)/2,my=(y0+y1)/2;const near=floorOf()[0];
+ // a bathroom with a shower: stand as far from the cabin as the room allows, with as little of it as possible behind an open door leaf
+ if(!best&&look){const P=M.plans[lvl[aptLv()].plan].prims,mid=p=>{const g=p[4],X=g.filter((_,i)=>!(i%2)),Y=g.filter((_,i)=>i%2);return[(Math.min(...X)+Math.max(...X))/2,(Math.min(...Y)+Math.max(...Y))/2]},sh=P.find(p=>isShower(p)&&pip(...mid(p),r.ring));
+  if(sh){const[u,v]=mid(sh),leaf=P.filter(p=>p[0]==='door'&&pip(...mid(p),r.ring)),pts=[[u,v]];for(let i=0;i<sh[4].length;i+=2)pts.push([sh[4][i],sh[4][i+1]]);const hid=(x,y)=>pts.filter(([a,c])=>{const n=Math.ceil(Math.hypot(a-x,c-y)/2);for(let i=0;i<=n;i++)if(leaf.some(p=>pip(x+(a-x)*i/n,y+(c-y)*i/n,p[4])))return true}).length;for(let x=x0+10;x<x1;x+=8)for(let y=y0+10;y<y1;y+=8)if(pip(x,y,r.ring)&&inP(x,y,near)){const s=Math.hypot(x-u,y-v)-hid(x,y)*60;if(!best||s>best.s)best={s,x,y,a:Math.atan2(v-y,u-x)}}}}
  if(!best)for(let x=x0+15;x<x1;x+=24)for(let y=y0+15;y<y1;y+=24)if(pip(x,y,r.ring)&&inP(x,y,near)){let m=1e9,far=0,fa=0,s=0,av=0;for(let i=0;i<16;i++){const a=i*Math.PI/8,d=ray(x,y,a);av+=Math.min(d,600)/16;m=Math.min(m,d);if(d>far){far=d;fa=a}}s=Math.min(m,45)+av*.5+Math.min(far,500)*.12;if(look){s=Math.hypot(x-mx,y-my)+Math.min(m,24)*2;fa=Math.atan2(my-y,mx-x)}if(!best||s>best.s)best={s,x,y,a:fa}}
  if(!best)for(const P of[near])for(let x=x0-40;x<x1+40;x+=15)for(let y=y0-40;y<y1+40;y+=15)if(inP(x,y,P)){const d=Math.hypot(x-(x0+x1)/2,y-(y0+y1)/2);if(!best||-d>best.s)best={s:-d,x,y,a:Math.atan2((y0+y1)/2-y,(x0+x1)/2-x)}}
  if(best){spots.set(key,best);walk.x=best.x;walk.y=best.y;walk.yaw=r.out?(apt().z==='N'?.35:apt().z==='S'?Math.PI-.35:Math.PI/2):best.a;walk.pitch=look?-.24:-.06;walk.face=walk.yaw;walk.to=null;halt();walk.lift=rise();walk.room=r;here(r)}kick()}
@@ -316,7 +319,7 @@ function ui(){const X=$('#ctx'),E=$('#extra'),all=()=>[...X.querySelectorAll('bu
  if(st.tour)N.tourUI(X);else if(st.view)N.viewUI(X,E);
  else if(m==='building'){if(fresh()&&!phone)X.append(el('div',{className:'pickme'},el('h2',{textContent:say('Pick an apartment')}),el('p',{textContent:say('Tap it on the building or choose it here.')})));
   X.append(el('div',{className:'row'+(fresh()?' first':'')},chooser(),...(picked()?[btn(say('Go in'),()=>open('walk'),{p:1})]:[])));if(picked())E.append(facts());
-  E.append(wrap(N.tourB(),entranceB('M'),entranceB('H'),garageB(say('Parking garage'))),el('p',{className:'credit',textContent:say('Finishes and planting are illustrative until the builder confirms them.')}),el('div',{className:'row cr'},N.sourcesB(),mapCredit()));
+  E.append(wrap(N.tourB(),entranceB('M'),entranceB('H'),garageB(say('Parking garage'))),el('p',{className:'credit',textContent:say('Finishes, shower cabins and planting are illustrative until the builder confirms them.')}),el('div',{className:'row cr'},N.sourcesB(),mapCredit()));
   // the map data must be credited where it shows, so on a phone this small line stays while the menu is closed
   if(phone){const c=mapCredit();c.classList.add('over');X.append(c)}}
  else if(m==='floors'){const s=scroll();for(const l of[...M.levels])s.append(btn({B3:ltr('−3'),B2:ltr('−2'),B1:ltr('−1'),G:say('Ground'),R:say('Roof')}[l.id]||l.id,()=>go({floor:l.id},()=>{st.floor=l.id;const nn=st.n&&Object.entries(l.apts).find(([z])=>z===apt().z);if(nn){st.n=nn[1];st.lv=l.id}rebuild();frame()}),{on:l.id===st.floor,l:fname(l.id)}));X.append(s);requestAnimationFrame(()=>centre(s));
