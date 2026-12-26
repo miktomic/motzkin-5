@@ -150,11 +150,13 @@ function clip(z){CP.constant=(lvl[st.mode==='floors'?st.floor:aptLv()].ffl+z+.2)
 // The first time a device meets a shader it has to compile it, which can take a phone a fifth of a second each. Drawing
 // waits for them one by one; here everything in view is handed over together, so the device can work on them side by side.
 // cubed: for the small pictures the reflections and the room light are made from, which use shaders of their own
-let hold=false;
-function warm(cubed){const had=new Set(R.info.programs),L=[],tm=R.toneMapping,rt=R.getRenderTarget();S.traverseVisible(o=>{if(o.isMesh||o.isLine||o.isPoints||o.isSprite)L.push(o)});
+// hold: nothing moves or is drawn until the shaders of the newest view are ready
+let hold=false,warmN=0;
+function warm(cubed){const L=[],tm=R.toneMapping,rt=R.getRenderTarget();S.traverseVisible(o=>{if(o.isMesh||o.isLine||o.isPoints||o.isSprite)L.push(o)});
  try{if(cubed){R.toneMapping=T.NoToneMapping;R.setRenderTarget(cubeT,0)}R.compile({traverse:f=>L.forEach(f),traverseVisible(){}},cam,S)}finally{R.toneMapping=tm;R.setRenderTarget(rt)}
- const wait=R.info.programs.filter(p=>!had.has(p)),end=performance.now()+15000;return new Promise(ok=>{const look=()=>{if(wait.every(p=>p.isReady())||performance.now()>end)ok();else setTimeout(look,16)};look()})}
-const warmed=()=>{hold=true;return Promise.all(st.mode==='walk'?[warm(),warm(true)]:[warm()]).catch(()=>{}).then(()=>{hold=false;kick()})};
+ // the list is read afresh each time: views can change and the graphics can be reset while this waits
+ const end=performance.now()+15000;return new Promise((ok,no)=>{const look=()=>{try{if(R.info.programs.every(p=>p.isReady())||performance.now()>end)ok();else setTimeout(look,16)}catch(e){no(e)}};look()})}
+async function warmed(){const n=++warmN;hold=true;try{place();await Promise.all(st.mode==='walk'?[warm(),warm(true)]:[warm()])}catch(e){console.warn(e)}finally{if(n===warmN){hold=false;kick()}}}
 const seen=new Set,ready=s=>[...seen].some(k=>{const[m,,l,z,f]=k.split(',');return !s.place&&m==='walk'&&lvl[l]?.plan===lvl[s.lv].plan&&z===APT[s.n].z&&f===String(s.furn)});let jobs=[],giWait=false;
 const viewKey=s=>{const a=s.place?PLACES[s.place]:APT[s.n||1],f=s.mode==='floors';return[s.mode,s.tour?1:'',...(s.mode==='building'?[]:[f?s.floor:a.lv.includes(s.lv)?s.lv:a.lv[0],f?'':a.z,s.furn,s.cut])].join()};
 function busy(c,t){const b=$('#busy'),x=$('#busyt');t=c?t:'';if(x.textContent!==t)x.textContent=t;if(b.className===c)return;b.className=c;b.firstChild.hidden=!c}
@@ -223,14 +225,14 @@ const man=new T.Group;S.add(man);{const c=document.createElement('canvas');c.wid
 const OUT=1.15;
 // what the windows and glass railings reflect: the street around the building, taken from its middle
 let mirrorKey='',mirrorT=0,mirror=null;
-function reflect(){const on=st.mode==='building'||st.far;if(!on){MAT.glass.envMap=MAT.rail.envMap=null;return}MAT.glass.envMap=MAT.rail.envMap=mirror?.texture??null;const k=[st.hour,st.season].join();if(k===mirrorKey||st.play||st.tour||fly||jobs.length)return;clearTimeout(mirrorT);mirrorT=setTimeout(async()=>{const no=()=>st.mode!=='building'||st.play||fly||hold;if(no())return;mirrorKey=k;const w=[world,hi,glow,pots,path],hide=()=>{const v=w.map(o=>o.visible);for(const o of w)o.visible=false;return()=>w.forEach((o,i)=>o.visible=v[i])};{const back=hide();let p;try{p=warm(true)}finally{back()}await p}if(mirrorKey!==k)return;if(no()){mirrorKey='';return}const back=hide();cube.position.set(20,14,-4);const c=cutU.value.w;cutU.value.w=0;R.toneMapping=T.NoToneMapping;const sh=R.shadowMap.needsUpdate;R.shadowMap.needsUpdate=false;cube.update(R,S);R.shadowMap.needsUpdate=sh;R.toneMapping=T.ACESFilmicToneMapping;cutU.value.w=c;back();mirror?.dispose();mirror=pm.fromCubemap(cubeT.texture);kick()},350)}
+function reflect(){const on=st.mode==='building'||st.far;if(!on){MAT.glass.envMap=MAT.rail.envMap=null;return}MAT.glass.envMap=MAT.rail.envMap=mirror?.texture??null;const k=[st.hour,st.season].join();if(k===mirrorKey||st.play||st.tour||fly||jobs.length)return;clearTimeout(mirrorT);mirrorT=setTimeout(async()=>{const no=()=>st.mode!=='building'||st.play||fly||hold;if(no())return;mirrorKey=k;const w=[world,hi,glow,pots,path],hide=()=>{const v=w.map(o=>o.visible);for(const o of w)o.visible=false;return()=>w.forEach((o,i)=>o.visible=v[i])};{const back=hide();let p;try{p=warm(true)}catch{}finally{back()}await p?.catch(()=>{})}if(mirrorKey!==k)return;if(no()){mirrorKey='';return}const back=hide();cube.position.set(20,14,-4);const c=cutU.value.w;cutU.value.w=0;R.toneMapping=T.NoToneMapping;const sh=R.shadowMap.needsUpdate;R.shadowMap.needsUpdate=false;cube.update(R,S);R.shadowMap.needsUpdate=sh;R.toneMapping=T.ACESFilmicToneMapping;cutU.value.w=c;back();mirror?.dispose();mirror=pm.fromCubemap(cubeT.texture);kick()},350)}
 // The light of a room is six small pictures of it plus a filter. In mid-walk that is spread over seven frames, so a
 // doorway costs no pause; the last few rooms are kept.
 const envs=new Map;let bake=null;
 const lightCam=(f)=>{const e=S.environment,tm=R.toneMapping;S.environment=envOut;R.toneMapping=T.NoToneMapping;around.detail.visible=false;f();around.detail.visible=true;R.toneMapping=tm;S.environment=e};
 const forgetEnvs=()=>{for(const e of envs.values())if(e!==envIn)e.dispose();envs.clear();bake=null;envKey=''};
 function useEnv(k,e){const old=envIn;envIn=e;envKey=k;envs.delete(k);envs.set(k,e);for(const[q,v]of envs){if(envs.size<=4)break;if(v!==e){envs.delete(q);v.dispose()}}if(old&&old!==e&&![...envs.values()].includes(old))old.dispose();S.environment=e.texture}
-function roomEnv(){const r=aptRooms().find(r=>pip(walk.x,walk.y,r.ring));if(r&&r!==walk.room){walk.room=r;if(!st.tour)$('#sub').textContent=subtitle(r)}
+function roomEnv(){if(hold){S.environment=envIn?.texture||envOut;return}const r=aptRooms().find(r=>pip(walk.x,walk.y,r.ring));if(r&&r!==walk.room){walk.room=r;if(!st.tour)$('#sub').textContent=subtitle(r)}
  if(st.far||st.tour&&!r){bake=null;S.environment=envOut;return}if(envIn)S.environment=envIn.texture;if(st.tour&&envIn&&walk.room!==aptRooms()[0]){bake=null;return}const k=[st.place||st.n,st.doors,aptLv(),aptRooms().indexOf(r),st.furn,GI.on.value,st.play?'p'+Math.round(st.hour/1.5):st.hour,st.season].join();if(!r||r.out&&envIn)return;if(k===envKey){bake=null;return}
  if(envs.has(k)){bake=null;return useEnv(k,envs.get(k))}
  if(bake?.k!==k){bake={k,i:0};cube.position.set(walk.x*C,cam.position.y-.15,-walk.y*C)}
@@ -409,7 +411,7 @@ function sweep(i=0){const lv=[...M.levels].filter(l=>Object.keys(l.apts).length)
 // a touch anywhere ends the flight; it does not pick what happens to be under the finger
 for(const k of['pointerdown','wheel','keydown'])addEventListener(k,e=>{if(!fly)return;land();if(k==='keydown')e.stopImmediatePropagation();else if(e.target===canvas){e.stopPropagation();if(k==='wheel')e.preventDefault()}},{capture:true,passive:false});
 let last=0,beat=0;
-function loop(t){requestAnimationFrame(loop);const gap=t-last,dt=Math.min(.1,gap/1000||.016);last=t;
+function loop(t){requestAnimationFrame(loop);const gap=t-last,dt=Math.min(.1,gap/1000||.016);last=t;if(hold)return;
  if(st.play&&t-beat>45){const[a,b]=dayOf(st.season);st.hour+=Math.min(.12,(t-beat)/1000)*(b-a+.6)/18;beat=t;if(st.hour>b+.3)st.hour=a-.3;$('#hr').value=st.hour;light()}
  if(st.tour){halt();walk.lift=rise();if(N.tick(dt))dirty=true}
  else if(st.mode==='walk'){const was=walk.go;if(N.eyeOff(dt))dirty=true;if(step(dt)||was!==walk.go)dirty=true;const d=walk.gz-walk.z;if(Math.abs(d)>.002){walk.z+=d*(1-Math.exp(-dt*7));if(Math.abs(walk.gz-walk.z)<=.002)walk.z=walk.gz;const o=walk.z>=1;if(o!==walk.out){walk.out=o;walk.face=walk.yaw;rebuild()}lens();dirty=true}if(st.place)crossed(18)}
@@ -417,12 +419,11 @@ function loop(t){requestAnimationFrame(loop);const gap=t-last,dt=Math.min(.1,gap
  else{const k=1-Math.exp(-dt*6),e=Math.abs(goal.yaw-orb.yaw)+Math.abs(goal.pitch-orb.pitch)+Math.abs(goal.dist-orb.dist)*.1+goal.t.distanceTo(orb.t)*.1;if(e>.001){orb.yaw+=(goal.yaw-orb.yaw)*k;orb.pitch+=(goal.pitch-orb.pitch)*k;orb.dist+=(goal.dist-orb.dist)*k;orb.t.lerp(goal.t,k);dirty=true}}
  if(!dirty){pace.run=0;pace.win=[];if(t-pace.at>500&&!ptr.size)setRes(fullRes());if(!dirty)return}
  else if(t-pace.at<Math.max(120,gap*2)){measure(gap);setRes(motionRes())}
- if(hold)return;
  dirty=false;pace.at=t;cutU.value.set(st.mode==='floors'?20:orb.t.x,orb.t.y,st.mode==='floors'?-4:orb.t.z,st.mode==='floors'?2:1);if(st.mode==='walk'){if(walk.out)cutU.value.set(walk.x*C,lvl[aptLv()].ffl*C,-walk.y*C,2);else cutU.value.w=0}place();reflect();R.render(S,cam);putLabels();N.moveMap();settle()}
 // lens: what a zoom changes. size also sets up the canvas again, which costs a frame
 let dockH=0;function size(){dockH=$('#dock').offsetHeight;R.setSize(innerWidth,innerHeight,false);lens();document.documentElement.style.setProperty('--dockh',dockH+'px');kick()}
 function lens(){const w=innerWidth,h=innerHeight;cam.aspect=w/h;cam.fov=st.mode==='walk'?(walk.out?50:walk.z>0?66+Math.min(walk.z,1)*26:66+walk.z*32):w/h<.85?48:42;const d=h<=480?78:dockH+10,wide=w>=900;cam.setViewOffset(w,h,wide&&st.mode!=='walk'?(document.documentElement.dir==='rtl'?190:-190):0,wide?0:st.mode==='walk'?Math.round(d*.3):Math.round((d-78)/2),w,h);cam.updateProjectionMatrix()}
-canvas.addEventListener('webglcontextlost',e=>e.preventDefault());canvas.addEventListener('webglcontextrestored',()=>{envOut=new T.PMREMGenerator(R).fromScene(envS,.02).texture;envs.clear();envIn=mirror=null;bake=null;envKey='';light();size()});
+canvas.addEventListener('webglcontextlost',e=>e.preventDefault());canvas.addEventListener('webglcontextrestored',()=>{envOut=new T.PMREMGenerator(R).fromScene(envS,.02).texture;envs.clear();envIn=mirror=null;bake=null;envKey='';hold=true;light();size();warmed()});
 addEventListener('resize',()=>{size();if(st.mode!=='walk')refit(true)});new ResizeObserver(size).observe($('#dock'));
 const _set=setMode;setMode=function(m){_set(m);size()};
 function setLang(l){lang=l;try{localStorage.setItem('lang',l)}catch{}const h=document.documentElement;h.lang=l;h.dir=l==='he'?'rtl':'ltr';document.title=say('Motzkin 5 building model');
@@ -430,6 +431,6 @@ function setLang(l){lang=l;try{localStorage.setItem('lang',l)}catch{}const h=doc
 const N=nav({places:PLACES,st,M,lvl,APT,walk,say,el,btn,calm,go,kick,ui:()=>ui(),size:()=>size(),rebuild:()=>rebuild(),setMode:m=>setMode(m),goRoom,sheet,close:close_,rname,fname,onFloor,lang:()=>lang,level:aptLv,rooms:aptRooms,eye:()=>{const l=lvl[aptLv()];return(l.ffl+(l.id==='G'&&walk.x>2531?35:0)+160)*C}});
 $('#lang').append(...Object.entries(LANGS).map(([value,textContent])=>el('option',{value,textContent,lang:value})));$('#lang').value=lang;setLang(lang);
 $('#lang').onchange=e=>{setLang(e.target.value);light();labels();ui();N.drawMap();size();if(st.mode==='apt'||st.mode==='floors')refit()};
-{const v=N.openLink();if(PLACES[v]){st.place=v;setMode('walk')}else if(v)setMode(v==='apt'?v:'walk');else rebuild();if(v==='out')N.viewOn(false);N.opened()}size();if(st.mode!=='walk')frame(true);intro();place();warmed();requestAnimationFrame(loop);
+{const v=N.openLink();if(PLACES[v]){st.place=v;setMode('walk')}else if(v)setMode(v==='apt'?v:'walk');else rebuild();if(v==='out')N.viewOn(false);N.opened()}size();if(st.mode!=='walk')frame(true);intro();warmed();requestAnimationFrame(loop);
 setTimeout(()=>paintTextures(()=>{forgetEnvs();kick();painted()}),300);
 if(location.hostname==='localhost')window.__m={fly:()=>fly,pace,bake:()=>bake,envs,move,cubeT,GI,zoom,MAT,st,walk,orb,goal,setMode:m=>setMode(m),rebuild,frame,goRoom,aptRooms,kick,R,APT,free,S,cam,T,site,M,lvl,world,hi,light,play,around,labels,sun,N};
