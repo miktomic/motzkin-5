@@ -3,8 +3,8 @@
 // Everything they do is worked out from one clock, in turns. What happens in a turn is drawn at random from a set: something for each
 // child alone (swing, slide, bench, hopscotch) or a game for all (football, tag). To add a child, add a line to KIDS.
 import * as T from './three.module.min.js?v=188';
-import {FLOOR,LADDER,PLATFORM,CHUTE,SWING,GOAL,BLOCKS,BENCH,HOP} from './yard.js?v=201';
-import {C,PI,cl,mix,smooth,turn,paint,join,ball,limb,shade} from './soft.js?v=201';
+import {FLOOR,LADDER,PLATFORM,CHUTE,SWING,GOAL,BLOCKS,BENCH,HOP} from './yard.js?v=202';
+import {C,PI,cl,mix,smooth,turn,paint,join,ball,limb,shade} from './soft.js?v=202';
 // hair: 'short' or 'swept'; tee: short sleeves, with a stripe of that colour; shorts: bare legs with socks of that colour
 const KIDS=[
  {tall:.96,skin:'#e6b796',hair:'short',hairC:'#6e513a',eyes:'#6d6350',top:'#e9b52c',tee:'#f4f1e6',legs:'#2c5a8c',shorts:'#f1efe8',shoes:'#c23b2a'},

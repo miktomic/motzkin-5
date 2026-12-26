@@ -1,10 +1,10 @@
 import * as T from './three.module.min.js?v=188';
-import {DICT} from './i18n.js?v=201';
-import {surround,cutU} from './surround.js?v=201';
-import {nav} from './nav.js?v=201';
+import {DICT} from './i18n.js?v=202';
+import {surround,cutU} from './surround.js?v=202';
+import {nav} from './nav.js?v=202';
 import {OUT as OL,outside,loadOut,dusk} from './outside.js?v=194';
-import {finishes,planting} from './look.js?v=201';
-import {PLACES,BYLEVEL,lobbyMats,build,doors,porch,porchThings,signs as plates,ground,areas as lobbyAreas} from './lobby.js?v=201';
+import {finishes,planting} from './look.js?v=202';
+import {PLACES,BYLEVEL,lobbyMats,build,doors,porch,porchThings,signs as plates,ground,areas as lobbyAreas} from './lobby.js?v=202';
 import {isShower,surfaces,paintTextures,detail,handled,loadGI,useGI,GI,patch,Shapes} from './interior.js?v=194';
 const LANGS={en:'English',he:'עברית',ru:'Русский'};
 let lang=null;try{lang=localStorage.getItem('lang')}catch{}
@@ -422,11 +422,12 @@ function measure(gap){if(pace.off||fly&&!fly.go||st.play||jobs.length||++pace.ru
  if(motionRes()>Math.min(1,fullRes())+.01)pace.k=motionRes()*.75/fullRes()}
 // ---------- life in the street: children in the playground on Motzkin Street (kids.js) and cats at both entrances (cats.js). Asked for only
 // when someone stands outside at an entrance. Their clock runs on, but the picture is drawn again only while something that moves is in it.
-let playing=null;const life={},asked=new Set,fr=new T.Frustum,fm=new T.Matrix4,yardAt=new T.Vector3(39.5,-1.8,19.5);let lifeSeen=false;
-function bring(k,make){if(asked.has(k))return;asked.add(k);setTimeout(async()=>{try{const a=await make();a.tick(.01,walk);await R.compileAsync(a.group,cam,S);S.add(a.group);life[k]=a;if(k==='kids')playing=a;kick()}catch(e){console.warn(e)}},1200)}
-function living(dt){const on=st.mode==='walk'&&st.place&&st.far&&!st.tour;for(const k in life)life[k].group.visible=on&&(k==='kids'?st.place==='M':k===st.place);if(!on)return false;const p=st.place;
- if(p==='M')bring('kids',async()=>(await import('./kids.js?v=201')).kids(m=>outside(m)));
- bring(p,async()=>(await import('./cats.js?v=201')).cats(m=>outside(m),{place:p,areas:()=>lobbyAreas(p,st.furn,st.doors),ground:(x,y)=>ground(p,x,y),ffl:lvl[PLACES[p].lv[0]].ffl,outdoors:(x,y)=>PLACES[p].out(x,y,30),people:()=>p==='M'&&playing?playing.now:[]}));
+let playing=null;const life={},asked={},fr=new T.Frustum,fm=new T.Matrix4,yardAt=new T.Vector3(39.5,-1.8,19.5);let lifeSeen=false;
+// after a failed download it is asked for twice more, under another address, since browsers may remember the failure
+function bring(k,make){const n=asked[k]??=0;if(n<0||n>2)return;asked[k]=-1;setTimeout(async()=>{try{const a=await make(n?'&again='+n:'');a.tick(.01,walk);await R.compileAsync(a.group,cam,S);S.add(a.group);life[k]=a;if(k==='kids')playing=a;kick()}catch(e){console.warn(e);asked[k]=n+1}},n?8000:1200)}
+function living(dt){const on=st.mode==='walk'&&!!st.place&&st.far&&!st.tour;for(const k in life)life[k].group.visible=on&&(k==='kids'?st.place==='M':k===st.place);if(!on)return false;const p=st.place;
+ if(p==='M')bring('kids',async r=>(await import('./kids.js?v=202'+r)).kids(m=>outside(m)));
+ bring(p,async r=>(await import('./cats.js?v=202'+r)).cats(m=>outside(m),{place:p,areas:()=>lobbyAreas(p,st.furn,st.doors),ground:(x,y)=>ground(p,x,y),ffl:lvl[PLACES[p].lv[0]].ffl,outdoors:(x,y)=>PLACES[p].out(x,y,30),people:()=>p==='M'&&playing?playing.now:[]}));
  fm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);fr.setFromProjectionMatrix(fm);let seen=false;
  if(p==='M'&&playing&&cam.position.distanceTo(yardAt)<60){playing.tick(dt,walk);seen=playing.seen(fr)}if(life[p]){life[p].tick(dt,walk);seen=life[p].seen(fr,cam.position)||seen}
  const was=lifeSeen;lifeSeen=seen;return was||seen} // one more picture after the last of them has left it

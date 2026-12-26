@@ -1,7 +1,7 @@
 // Cats that wander about outdoors near the two street entrances, as they do in the area. They walk where a person can (lobby-walk.js),
 // stop to sit, wash or lie down, look up at a visitor and trot off when somebody comes too close. Loaded with the street, not before.
 import * as T from './three.module.min.js?v=188';
-import {C,PI,cl,mix,smooth,turn,paint,join,ball,limb,shade} from './soft.js?v=201';
+import {C,PI,cl,mix,smooth,turn,paint,join,ball,limb,shade} from './soft.js?v=202';
 // coat: base colour, belly and paws, and a pattern: 'tabby' stripes, 'patches' of a second colour, or plain
 const COATS=[
  {fur:'#c98645',pale:'#ecd2ae',mark:'#9c5a24',how:'tabby'},{fur:'#2b2a2c',pale:'#2f2e31'},{fur:'#8d8578',pale:'#d8d0c2',mark:'#4c463d',how:'tabby'},
@@ -35,7 +35,9 @@ export function cats(finish,{place,areas,ground,ffl,outdoors,people=()=>[]},rnd=
  function stroll(a){for(let k=0;k<14;k++){const t=rnd()<.6?a.yaw+rr(-1.1,1.1):rr(-PI,PI),d=rr(180,750),X=a.x+Math.cos(t)*d,Y=a.y+Math.sin(t)*d;if(clear(a.x,a.y,X,Y)&&!L?.some(b=>b!==a&&Math.hypot((b.to?.[0]??b.x)-X,(b.to?.[1]??b.y)-Y)<90)){set(a,X,Y,0);return}}a.left=rr(2,5)}
  // away from whoever comes close, to the most open side
  function flee(a,[x,y]){const t0=Math.atan2(a.y-y,a.x-x);let best=0,B=null;for(let k=0;k<9;k++){const t=t0+(k%2?1:-1)*Math.ceil(k/2)*.32;for(const d of[420,260,130])if(clear(a.x,a.y,a.x+Math.cos(t)*d,a.y+Math.sin(t)*d)){const w=d*(1-.08*k);if(w>best){best=w;B=[a.x+Math.cos(t)*d,a.y+Math.sin(t)*d]}break}}if(B)set(a,...B,1)}
- function tick(dt,eye){const who=[[eye.x,eye.y],...people()];for(const a of L){const p=a.p,was=[a.x,a.y,a.yaw];
+ // furniture that is switched on can land on a cat: it goes to the nearest free spot
+ function free(a){for(let r=15;r<600;r+=15)for(let k=0;k<16;k++){const x=a.x+Math.cos(k*PI/8)*r,y=a.y+Math.sin(k*PI/8)*r;if(ok(x,y)){a.x=x;a.y=y;a.to=null;return}}}
+ function tick(dt,eye){const who=[[eye.x,eye.y],...people()];for(const a of L){const p=a.p,was=[a.x,a.y,a.yaw];if(!ok(a.x,a.y))free(a);
    let near=1e9,N=null;for(const w of who){const d=Math.hypot(w[0]-a.x,w[1]-a.y)-(w===who[0]?0:50);if(d<near){near=d;N=w}}
    if(near<125&&!(a.to&&a.fast)&&(a.shy=(a.shy??0)-dt)<=0){flee(a,N);a.shy=.8}
    if(a.to){const dx=a.to[0]-a.x,dy=a.to[1]-a.y,d=Math.hypot(dx,dy),yaw=Math.atan2(dy,dx),off=turn(yaw-a.yaw);a.yaw+=off*(1-Math.exp(-dt*(a.fast?9:4)));const v=(a.fast?210:58)*cl(d/40,.25)*cl(1.3-Math.abs(off));a.v=mix(a.v,v,1-Math.exp(-dt*5));const s=Math.min(d,a.v*dt);
