@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js?v=188';
 import {DICT} from './i18n.js?v=193';
 import {surround,cutU} from './surround.js?v=190';
-import {nav} from './nav.js?v=191';
+import {nav} from './nav.js?v=193';
 import {OUT as OL,outside,loadOut,dusk} from './outside.js?v=190';
 import {finishes,planting} from './look.js?v=193';
 import {PLACES,BYLEVEL,lobbyMats,build,doors,porch,porchThings,signs as plates,ground,areas as lobbyAreas} from './lobby.js?v=191';
@@ -283,8 +283,9 @@ const enter=p=>open('walk',{place:p});
 const lookAt=([x,y,a])=>{goRoom(aptRooms()[0]);Object.assign(walk,{x,y,yaw:a,face:a,pitch:-.12,z:0,gz:0,out:false});lens();rebuild()};
 // Sockets and lights in each kind of room, from the technical specification. It gives numbers, not positions, so none are drawn on the walls.
 const POINTS={Entrance:[1,1],'Living room':[3,2],Dining:[1,1],Kitchen:[8,1,'4 of the sockets have their own circuits'],'Main bedroom':[5,1],Bedroom:[4,1,'In each of the other bedrooms'],'Safe room (mamad)':[4,1],Corridor:[1,1],'Main shower room':[1,1,'Splash-proof socket'],Bathroom:[1,1,'Splash-proof socket'],Balcony:[3,2,'1 of the sockets is splash-proof'],'Utility room':[2,1,'Each socket has its own circuit']};
-// the plans call every bedroom just a bedroom, so which one is the main one is left open
-const socketsIn=r=>{const n=r.labs[0][0];if(n==='Bedroom')return'4–5';if(n==='Living room and kitchen')return 11;return r.labs.reduce((s,[k])=>s+(POINTS[k==='Sun balcony'?'Balcony':k]?.[0]||0),0)};
+// the plans name the main bedroom only in two of the duplexes; elsewhere which one it is stays open
+const aptPlans=()=>apt().lv.map(i=>M.plans[lvl[i].plan]);
+const socketsIn=r=>{const n=r.labs[0][0];if(n==='Bedroom')return aptPlans().some(p=>p.rooms.some(q=>q.z===r.z&&q.labs[0][0]==='Main bedroom'))?4:ltr('4–5');if(n==='Living room and kitchen')return 11;return r.labs.reduce((s,[k])=>s+(POINTS[k==='Sun balcony'?'Balcony':k]?.[0]||0),0)};
 const pointsB=()=>btn(say('Sockets and lights'),points);
 function points(){sheet(say('Sockets and lights'),el('p',{textContent:say('How many each kind of room gets, from the technical specification of January 2021. Where they go is not known yet, so the model does not show them.')}),el('table',{},el('tr',{},...['Room','Sockets','Lights'].map(h=>el('th',{textContent:say(h)}))),...Object.entries(POINTS).map(([k,[s,l,note]])=>{const c=el('td',{textContent:say(k)});if(note)c.append(el('small',{textContent:say(note)}));return el('tr',{},c,el('td',{textContent:s}),el('td',{textContent:l}))})),el('p',{textContent:say('The specification was written for the new apartments of the current owners. Apartments the developer sells may differ.')}))}
 const mailB=()=>btn(say('Mailboxes'),()=>go({furn:true},()=>{st.furn=true;lookAt(PLACES[st.place].mail)}));

@@ -8,7 +8,7 @@ const D={"walls":{"0":[["b",[4.22,3.93,4.12,4.01,4.03,4.21,4.56,4.25,4.04,4.26,4
 let LG=document.documentElement.lang;
 // Hebrew, keyed by the English text; every number in the key is # and comes back as $1, $2...
 const HE={
-'Print this list':'הדפסת הרשימה','Taken':'נתפסה','Rank':'דירוג','Spot':'חניה','Size, m':'מידות, מ׳','Walk to the elevator, m':'הליכה למעלית, מ׳','Parking':'חניה בפועל','easy':'קל','medium':'בינוני','hard':'קשה','very hard':'קשה מאוד',
+'Print this list':'הדפסת הרשימה','Spots ranked for your side':'דירוג החניות לצד שלכם','Taken':'נתפסה','Rank':'דירוג','Spot':'חניה','Size, m':'מידות, מ׳','Walk to the elevator, m':'הליכה למעלית, מ׳','Parking':'חניה בפועל','easy':'קל','medium':'בינוני','hard':'קשה','very hard':'קשה מאוד',
 'Estimates for the example car, a Subaru Outback, from the plans of December #. Check the spot numbers against the plan you are shown when you choose. The accessible space is not included.':'הערכה עבור הרכב לדוגמה, סובארו Outback, לפי התוכניות מדצמבר $1. בדקו את מספרי החניות מול התוכנית שתוצג לכם בעת הבחירה. חניית הנכים לא כלולה.',
 'Elevator on your side':'המעלית בצד שלכם','Other elevator':'המעלית השנייה','Driveway in':'כניסה לחניון','Motzkin St':"רח' מוצקין",'Motzkin lobby':'לובי מוצקין','Hayun St side':"צד רח' חיון",'Ramp to #':'רמפה ל־$1','Ramp from #':'רמפה מ־$1','Waiting bay':'מקום המתנה','Stairs':'מדרגות','Ground':'קרקע',
 "Parked this way, the tailgate can't open: only # cm behind the bumper, and it needs about #.":'בחניה כזו תא המטען לא נפתח: מאחורי הפגוש רק $1 ס״מ, ונדרשים כ־$2.',

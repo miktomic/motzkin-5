@@ -7,8 +7,8 @@
 <title>Motzkin 5 building model</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- everything the page needs, asked for at once instead of one after the other -->
-<link rel="modulepreload" href="three.module.min.js?v=188"><link rel="modulepreload" href="app.js?v=193"><link rel="modulepreload" href="i18n.js?v=193"><link rel="modulepreload" href="surround.js?v=190"><link rel="modulepreload" href="nav.js?v=191"><link rel="modulepreload" href="outside.js?v=190"><link rel="modulepreload" href="look.js?v=193"><link rel="modulepreload" href="lobby.js?v=191"><link rel="modulepreload" href="interior.js?v=190"><link rel="modulepreload" href="street.js?v=190"><link rel="modulepreload" href="lobby-walk.js?v=191">
-<script>modelData=Promise.all(['model.json','surround.json'].map(function(f){return fetch(f).then(function(r){return r.json()})}));modelData.catch(function(){})</script>
+<link rel="modulepreload" href="three.module.min.js?v=188"><link rel="modulepreload" href="app.js?v=193"><link rel="modulepreload" href="i18n.js?v=193"><link rel="modulepreload" href="surround.js?v=190"><link rel="modulepreload" href="nav.js?v=193"><link rel="modulepreload" href="outside.js?v=190"><link rel="modulepreload" href="look.js?v=193"><link rel="modulepreload" href="lobby.js?v=191"><link rel="modulepreload" href="interior.js?v=190"><link rel="modulepreload" href="street.js?v=190"><link rel="modulepreload" href="lobby-walk.js?v=191">
+<script>modelData=Promise.all(['model.json?v=193','surround.json'].map(function(f){return fetch(f).then(function(r){return r.json()})}));modelData.catch(function(){})</script>
 <style>
 :root{--bg:#dfe7ea;--panel:#fbfaf7;--ink:#20292d;--mute:#5a666b;--line:#d3d6d2;--acc:#b4491f;--accink:#fff;--soft:#efece5;--shadow:0 6px 24px rgba(24,36,42,.16)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1b2327;--panel:#232c30;--ink:#eef1ef;--mute:#a9b4b7;--line:#3b474c;--acc:#e88a5c;--accink:#1d1410;--soft:#2e393e;--shadow:0 6px 24px rgba(0,0,0,.4)}}
