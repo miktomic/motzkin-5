@@ -3,7 +3,7 @@
 // The plans name each cupboard and room but do not draw what is inside, so the equipment itself is illustrative.
 // Plan units are cm; x runs toward Motzkin Street, y toward the west; heights are above the lobby floor.
 import * as T from './three.module.min.js?v=188';
-import {AREAS} from './lobby-walk.js?v=190';
+import {AREAS} from './lobby-walk.js?v=191';
 const C=.01,PI=Math.PI;
 const rect=(a,b,c,d)=>[a,b,c,b,c,d,a,d];
 const room=(name,ring,spot,o={})=>{let a=0,x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<ring.length;i+=2){const j=(i+2)%ring.length;a+=ring[i]*ring[j+1]-ring[j]*ring[i+1];x0=Math.min(x0,ring[i]);x1=Math.max(x1,ring[i]);y0=Math.min(y0,ring[i+1]);y1=Math.max(y1,ring[i+1])}return{z:'L',labs:[[name]],ring,b:[x0,y0,x1,y1],a:Math.abs(a)/2e4,spot,up:0,...o}};
@@ -11,25 +11,25 @@ const room=(name,ring,spot,o={})=>{let a=0,x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let
 const along=p=>x=>{if(x<=p[0][0])return p[0][1];for(let i=1;i<p.length;i++)if(x<=p[i][0]){const[a,b]=p[i-1],[c,d]=p[i];return b+(d-b)*(x-a)/(c-a)}return p[p.length-1][1]};
 
 export const PLACES={
- H:{id:'H',z:'LH',lv:['G'],H:305,gi:'lobby-h',name:'Hayun Street entrance',cups:[885,490,PI/2],mail:[540,465,PI/2],link:'hayun',out:(x,y,m)=>x<220-m||y<-m||y>770+m,inside:[245,20,1320,750],
+ H:{id:'H',z:'LH',lv:['G'],H:305,gi:'lobby-h',name:'Hayun Street entrance',cups:[885,490,PI/2],mail:[540,465,PI/2],link:'hayun',way:[300,528],out:(x,y,m)=>x<220-m||y<-m||y>770+m,inside:[245,20,1320,750],
   // front: y above 400; the paved strip beside the building rises toward the back
   front:along([[-412,-16],[-15,-2],[220,-1]]),side:along([[-412,-16],[-7,-14],[388,-5],[989,5],[1598,15]]),
   rooms:[room('Lobby',[240,322,995,322,995,380,1180,380,1180,226,1320,226,1320,550,1050,550,1050,750,240,750],[300,530,-.05]),
    room('Porch',[-412,413,44,413,44,5,220,5,220,770,-198,770,-198,682,-412,682],[-330,545,0],{out:1}),
    room('Waste room',[485,20,925,20,925,300,485,300],[600,55,.75],{up:1}),room('Gas room',[245,25,460,25,460,295,245,295],[300,60,.9]),
    room('Stroller and bicycle room',[1015,30,1320,30,1320,205,1160,205,1160,360,1015,360],[1060,60,.72],{up:9}),
-   room('Side path',[-412,-200,1598,-200,1598,0,-412,0],[760,-120,PI*.985],{out:1})]},
- M:{id:'M',z:'LM',lv:['B1'],H:264,gi:'lobby-m',name:'Motzkin Street entrance',cups:[3375,660,-PI/2],mail:[3515,440,PI/2],link:'motzkin',out:(x,y,m)=>x>3720+m||y<-m,inside:[2530,20,3700,730],
+   room('Side path',[-412,-200,1598,-200,1598,0,-412,0],[760,-120,PI*.985],{out:1}),room('Street',[-896,-200,-412,-200,-412,950,-896,950],[-868,525,0,.02],{out:1,street:1})]},
+ M:{id:'M',z:'LM',lv:['B1'],H:264,gi:'lobby-m',name:'Motzkin Street entrance',cups:[3375,660,-PI/2],mail:[3515,440,PI/2],link:'motzkin',way:[3600,530],out:(x,y,m)=>x>3720+m||y<-m,inside:[2530,20,3700,730],
   front:along([[3720,-1],[3985,-2],[4200,-11],[4430,-25]]),side:along([[3145,11],[3530,9],[3740,-1],[4200,-11],[4430,-25]]),
   rooms:[room('Lobby',[2530,380,3270,380,3270,320,3700,320,3700,730,2490,730,2490,580,2530,580],[3640,560,PI]),
    room('Porch',[3720,0,4004,0,4004,341,4209,341,4209,414,4430,414,4430,661,3720,661],[4340,540,PI],{out:1}),
    room('Waste room',[3270,20,3550,20,3550,300,3270,300],[3480,60,2.2],{up:13}),room('Gas room',[3575,25,3695,25,3695,295,3575,295],[3632,50,PI/2],{up:10}),
    room('Stroller and bicycle room',[2965,30,3250,30,3250,360,2965,360],[3020,325,-.95]),
-   room('Side path',[3145,-190,4430,-190,4430,-26,3720,-26,3720,0,3145,0],[4050,-110,PI],{out:1})]}};
+   room('Side path',[3145,-190,4430,-190,4430,-26,3720,-26,3720,0,3145,0],[4050,-110,PI],{out:1}),room('Street',[4430,-250,5000,-250,5000,950,4430,950],[4890,545,PI,.02],{out:1,street:1})]}};
 export const BYLEVEL={G:'H',B1:'M'};
 const has=(r,x,y)=>{const g=r.ring;let c=false;for(let i=0,j=g.length-2;i<g.length;j=i,i+=2)if(g[i+1]>y!==g[j+1]>y&&x<(g[j]-g[i])*(y-g[i+1])/(g[j+1]-g[i+1])+g[i])c=!c;return c};
-// height of the floor or paving under a person
-export function ground(p,x,y){const P=PLACES[p];if(P.out(x,y,0))return y<(p==='H'?300:0)&&!(x>-15&&x<220&&y>0)?P.side(x):P.front(x);return P.rooms.find(r=>!r.out&&has(r,x,y))?.up??0}
+// height of the floor or paving under a person; the road beside the Motzkin Street pavement lies a kerb lower
+export function ground(p,x,y){const P=PLACES[p];if(P.out(x,y,0))return p==='M'&&x>4630+(631-y)*.0565?-39:y<(p==='H'?300:0)&&!(x>-15&&x<220&&y>0)?P.side(x):P.front(x);return P.rooms.find(r=>!r.out&&has(r,x,y))?.up??0}
 // where a person can walk: with furniture, and with the cupboard doors open
 export const areas=(p,furn,open)=>AREAS[p][(furn?'f':'')+(open?'o':'')||'-'];
 
